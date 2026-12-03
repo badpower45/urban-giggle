@@ -31,12 +31,17 @@ export function formatDate(dateString: string | null | undefined): string {
 }
 
 export function getDaysRemaining(targetDateStr: string): number {
-  const target = new Date(targetDateStr);
-  const now = new Date();
+  const parts = targetDateStr.split('-').map(Number);
+  const target =
+    parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2])
+      ? new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0, 0)
+      : new Date(targetDateStr);
   target.setHours(0, 0, 0, 0);
+
+  const now = new Date();
   now.setHours(0, 0, 0, 0);
   const diffTime = target.getTime() - now.getTime();
-  return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  return Math.round(diffTime / (1000 * 60 * 60 * 24));
 }
 
 export function getDeadlineUrgencyLabel(daysRemaining: number): { label: string; color: string; bg: string } {

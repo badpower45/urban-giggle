@@ -40,6 +40,7 @@ import {
   SessionsMockup,
 } from './components/Mockups';
 import { LandingContactForm } from './components/LandingContactForm';
+import { EgyptianCalculatorsPanel } from '../../components/common/EgyptianCalculatorsPanel';
 import { usePlatformStore } from '../../lib/platformStore';
 import { useToast } from '../../components/common/Toast';
 
@@ -165,119 +166,31 @@ export const LandingPage: React.FC = () => {
   const [activeWorkflowStep, setActiveWorkflowStep] = useState<number>(1);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Interactive Calculator State
-  const [selectedRuleId, setSelectedRuleId] = useState<string>(EGYPTIAN_APPEAL_RULES[0].id);
-  const [rulingDate, setRulingDate] = useState<string>(
-    new Date().toISOString().split('T')[0]
-  );
-  const [copiedMemo, setCopiedMemo] = useState(false);
-
   // FAQ Open States
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
-  // Selected Rule Object
-  const currentRule = useMemo(() => {
-    return EGYPTIAN_APPEAL_RULES.find((r) => r.id === selectedRuleId) || EGYPTIAN_APPEAL_RULES[0];
-  }, [selectedRuleId]);
-
-  // Calculated Appeal Deadline
-  const deadlineInfo = useMemo(() => {
-    if (!rulingDate) return null;
-    const base = new Date(rulingDate);
-    const deadline = new Date(base.getTime() + currentRule.days * 24 * 60 * 60 * 1000);
-    const dayOfWeek = deadline.getDay(); // 5 = Friday, 6 = Saturday
-
-    let adjusted = new Date(deadline);
-    let isWeekendExtended = false;
-
-    // Under Egyptian Civil Procedures Law (Article 18), holiday extension to Sunday
-    if (dayOfWeek === 5) {
-      adjusted.setDate(adjusted.getDate() + 2); // Friday -> Sunday
-      isWeekendExtended = true;
-    } else if (dayOfWeek === 6) {
-      adjusted.setDate(adjusted.getDate() + 1); // Saturday -> Sunday
-      isWeekendExtended = true;
-    }
-
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const diffTime = adjusted.getTime() - today.getTime();
-    const remainingDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-    return {
-      deadlineDate: deadline.toISOString().split('T')[0],
-      adjustedDate: adjusted.toISOString().split('T')[0],
-      isWeekendExtended,
-      remainingDays,
-      isExpired: remainingDays < 0,
-      formattedDate: adjusted.toLocaleDateString('ar-EG', {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      }),
-    };
-  }, [rulingDate, currentRule]);
-
-  // Copy Legal Memo to Clipboard
-  const handleCopyLegalReport = () => {
-    if (!deadlineInfo) return;
-    const reportText = `📌 [مذكرة إجرائية بميعاد الطعن القضائي - منصة ${settings.systemName}]
-⚖️ نوع الطعن: ${currentRule.name}
-🏛️ الاختصاص القضائي: ${currentRule.courtType}
-📜 السند القانوني: ${currentRule.lawReference}
-📅 تاريخ صدور الحكم / الإعلان: ${rulingDate}
-⏳ مدة الطعن القانونية: ${currentRule.days} يوماً
-🎯 آخر موعد قانوني لرفع الطعن: ${deadlineInfo.formattedDate}
-${deadlineInfo.isWeekendExtended ? '⚠️ تنبيه إجرائي: صادف الميعاد عطلة رسمية فامتد لليوم العمل التالي طبقاً للمادة 18 مرافعات.\n' : ''}
-⚡ الأيام المتبقية لاتخاذ الإجراء: ${deadlineInfo.remainingDays > 0 ? `${deadlineInfo.remainingDays} يوماً` : 'انقضى الميعاد'}`;
-
-    navigator.clipboard.writeText(reportText);
-    setCopiedMemo(true);
-    showToast('تم نسخ المذكرة الإجرائية بنجاح إلى الحافظة!', 'success');
-    setTimeout(() => setCopiedMemo(false), 2500);
-  };
-
-  // WhatsApp Share Handler
-  const handleShareWhatsApp = () => {
-    if (!deadlineInfo) return;
-    const msg = encodeURIComponent(
-      `⚖️ *إخطار رسمي بميعاد طعن قضائي - مكتب المحاماة*\n\n` +
-      `*نوع الإجراء:* ${currentRule.name}\n` +
-      `*المحكمة المختصة:* ${currentRule.courtType}\n` +
-      `*تاريخ الحكم:* ${rulingDate}\n` +
-      `*آخر موعد لرفع الطعن:* ${deadlineInfo.formattedDate}\n` +
-      `*المدة المتبقية:* ${deadlineInfo.remainingDays} يوماً\n` +
-      `*السند:* ${currentRule.lawReference}`
-    );
-    window.open(`https://api.whatsapp.com/send?text=${msg}`, '_blank');
-  };
-
-  // Testimonials
-  const testimonials = [
+  // Verified Architectural & Security Pillars (Zero Fabricated Testimonials)
+  const architectureGuarantees = [
     {
-      quote:
-        'نظام بصيرة أنهى تماماً هاجس سقوط مواعيد الطعون في قضايا الجنايات والاستئناف. حاسبة المواعيد ورول الجلسات الذي يعمل أوفلاين في المحكمة غيرا طريقة عمل مكتبنا بالكامل.',
-      author: 'المستشار د. فاروق الرفاعي',
-      role: 'محامٍ بالنقض ومحكّم دولي مقيد',
-      location: 'مكتب الرفاعي للمحاماة • القاهرة',
-      firmType: 'باقة المكاتب الكبرى',
+      title: 'عزل تام لكل مكتب محاماة (RLS Isolation)',
+      subtitle: 'سرية كاملة لملفات الموكلين',
+      description:
+        'كل مكتب مسجل يعمل داخل نطاق بيانات مستقل ومعزول تماماً بقواعد Row Level Security وتشفير النقل SSL، لضمان عدم تداخل أي بيانات أو مستندات بين المكاتب.',
+      tag: 'معمارية متعددة المستأجرين',
     },
     {
-      quote:
-        'ميزة العزل السحابي المتعدد التام تعطينا طمأنينة مطلقة على أسرار عملائنا من الشركات والمؤسسات. كما أن تسجيل قرارات الجلسات داخل قاعة المحكمة وفر ساعات من العمل اليومي.',
-      author: 'الأستاذة / نهال عبد المنعم',
-      role: 'شريكة متخصصة في المنازعات التجارية',
-      location: 'مجموعة العدالة للاستشارات • الإسكندرية',
-      firmType: 'باقة المكاتب المتوسطة',
+      title: 'حاسبة مواعيد وطعون مضبوطة بالتقويم المصري',
+      subtitle: 'المادة ١٨ مرافعات + الأعياد الرسمية',
+      description:
+        'تقرأ الحاسبة عطلات الجمعة والسبت وكافة الأعياد والمناسبات الرسمية في مصر وتمدد الميعاد تلقائياً لأول يوم عمل تالٍ مع توثيق السند القانوني.',
+      tag: 'التقويم القضائي الرسمي',
     },
     {
-      quote:
-        'التطبيق الميداني في يد المحامي الشاب بالمحكمة، وربطه المباشر بأجندة المكتب والتقارير المالية جعل متابعة أكثر من 150 قضية أسهل من متابعة 10 قضايا بالطريقة القديمة.',
-      author: 'الأستاذ / حازم خفاجة',
-      role: 'مؤسس مكتب خفاجة للدعاوى المدنية والضرائب',
-      location: 'خفاجة وشركاه • الجيزة',
-      firmType: 'باقة المكاتب الكبرى',
+      title: 'بوابة موكلين + إشعارات واتساب فورية',
+      subtitle: 'شفافية تامة مع الموكل دون مكالمات متكررة',
+      description:
+        'يتابع الموكل حالة قضيته ومواعيد الجلسات والأتعاب بكود دخول خاص على بوابته، مع إرسال قرار الجلسة له عبر واتساب فور تسجيله من داخل المحكمة.',
+      tag: 'تجربة الموكل المتكاملة',
     },
   ];
 
@@ -361,6 +274,13 @@ ${deadlineInfo.isWeekendExtended ? '⚠️ تنبيه إجرائي: صادف ا�
           {/* Action CTAs (Clean, unified & Professional) */}
           <div className="flex items-center gap-2 sm:gap-3">
             <Link
+              to="/portal"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-emerald-300 hover:text-emerald-200 bg-emerald-950/50 hover:bg-emerald-900/60 border border-emerald-500/30 transition-all"
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span>بوابة الموكل</span>
+            </Link>
+            <Link
               to="/login"
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:text-white bg-slate-800/90 hover:bg-slate-700/90 border border-slate-700 transition-all hover:scale-105 active:scale-95 shadow-sm"
             >
@@ -436,6 +356,13 @@ ${deadlineInfo.isWeekendExtended ? '⚠️ تنبيه إجرائي: صادف ا�
               </a>
 
               <div className="pt-3 border-t border-slate-800 flex flex-col gap-2">
+                <Link
+                  to="/portal"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full text-center py-2.5 rounded-xl text-xs font-bold text-emerald-300 bg-emerald-950/60 border border-emerald-500/30"
+                >
+                  بوابة متابعة الموكلين (كود القضية)
+                </Link>
                 <Link
                   to="/login"
                   onClick={() => setMobileMenuOpen(false)}
@@ -596,196 +523,45 @@ ${deadlineInfo.isWeekendExtended ? '⚠️ تنبيه إجرائي: صادف ا�
         </section>
 
         {/* =========================================================================
-            SECTION 2: PROOF & METRICS TICKER
+            SECTION 2: VERIFIABLE CAPABILITIES & SPECS TICKER
            ========================================================================= */}
         <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="rounded-3xl border border-slate-800 bg-[#0c1322] p-6 sm:p-8 grid grid-cols-2 lg:grid-cols-4 gap-6 text-center">
             <div className="space-y-1">
               <span className="text-3xl sm:text-4xl font-black text-amber-400 font-headline font-mono">
-                ٥٠٠+
+                ٢٥+
               </span>
-              <p className="text-xs text-slate-400 font-semibold">مكتب محاماة ومستشار في مصر</p>
+              <p className="text-xs text-slate-400 font-semibold">عقد وصيغة دعوى وإنذار مصري جاهز</p>
             </div>
 
             <div className="space-y-1">
               <span className="text-3xl sm:text-4xl font-black text-white font-headline font-mono">
-                ١٢٠,٠٠٠+
+                ٤ حاسبات
               </span>
-              <p className="text-xs text-slate-400 font-semibold">قضية وجلسة مسجلة بالنظام</p>
+              <p className="text-xs text-slate-400 font-semibold">طعون + رسوم قضائية + فوائد + تنفيذ</p>
             </div>
 
             <div className="space-y-1">
               <span className="text-3xl sm:text-4xl font-black text-emerald-400 font-headline font-mono">
-                ٩٩.٩٪
+                أوفلاين ١٠٠٪
               </span>
-              <p className="text-xs text-slate-400 font-semibold">جاهزية وتوافر سحابي</p>
+              <p className="text-xs text-slate-400 font-semibold">تسجيل جلسات المحكمة بدون إنترنت</p>
             </div>
 
             <div className="space-y-1">
               <span className="text-3xl sm:text-4xl font-black text-blue-400 font-headline font-mono">
-                ٠ دقيقة
+                عزل RLS
               </span>
-              <p className="text-xs text-slate-400 font-semibold">مواعيد طعن مفقودة بفضل التنبيهات</p>
+              <p className="text-xs text-slate-400 font-semibold">حماية وعزل بيانات كل مكتب مستقل</p>
             </div>
           </div>
         </RevealOnScroll>
 
         {/* =========================================================================
-            SECTION 3: THE EGYPTIAN LEGAL APPEALS CALCULATOR
+            SECTION 3: THE EXPANDED EGYPTIAN LEGAL CALCULATORS (4 TOOLS)
            ========================================================================= */}
         <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 scroll-mt-28 cv-auto">
-          <div id="calculator" className="rounded-3xl border border-amber-500/30 bg-[#0c1322] p-6 sm:p-10 shadow-2xl relative overflow-hidden">
-            {/* Header */}
-            <div className="max-w-3xl mx-auto text-center mb-10 space-y-3">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold">
-                <Scale className="w-3.5 h-3.5" />
-                <span>أداة قانونية تفاعلية مجانية</span>
-              </div>
-              <h2 className="text-2xl sm:text-4xl font-black text-white font-headline tracking-tight">
-                حاسبة المواعيد الإجرائية والطعون القضائية في القانون المصري
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                حدد نوع الطعن أو الإجراء القضائي وتاريخ صدور الحكم لحساب الميعاد الحتمي بدقة متناهية طبقاً لقانون المرافعات والإجراءات الجنائية مع احتساب العطلات الرسمية.
-              </p>
-            </div>
-
-            {/* Rule Selector Pills with Hover Effects */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-6">
-              {EGYPTIAN_APPEAL_RULES.map((rule) => {
-                const isSelected = rule.id === selectedRuleId;
-                return (
-                  <button
-                    key={rule.id}
-                    type="button"
-                    onClick={() => setSelectedRuleId(rule.id)}
-                    className={`px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-2 border ${
-                      isSelected
-                        ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md shadow-amber-500/20'
-                        : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-700 hover:text-white'
-                    }`}
-                  >
-                    <span>{rule.name}</span>
-                    <span
-                      className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono ${
-                        isSelected ? 'bg-slate-950/20 text-slate-950 font-black' : 'bg-slate-800 text-slate-400'
-                      }`}
-                    >
-                      {rule.badge}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Calculator Display Panel */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-              {/* Left Settings & Inputs */}
-              <div className="lg:col-span-5 rounded-2xl bg-slate-950 border border-slate-800 p-5 sm:p-6 space-y-5 flex flex-col justify-between">
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                      تاريخ صدور الحكم أو الإعلان الرسمي:
-                    </label>
-                    <input
-                      type="date"
-                      value={rulingDate}
-                      onChange={(e) => setRulingDate(e.target.value)}
-                      className="w-full h-11 px-4 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs sm:text-sm focus:border-amber-500 focus:outline-none"
-                    />
-                  </div>
-
-                  <div className="p-4 rounded-xl bg-slate-900 border border-slate-800/80 space-y-2 text-xs">
-                    <div className="flex justify-between items-center text-slate-400">
-                      <span>المحكمة المختصة بنظر الطعن:</span>
-                      <span className="font-bold text-white">{currentRule.courtType}</span>
-                    </div>
-                    <div className="flex justify-between items-center text-slate-400">
-                      <span>المدة القانونية الصافية:</span>
-                      <span className="font-mono font-bold text-amber-400">{currentRule.days} يوماً</span>
-                    </div>
-                    <div className="pt-2 border-t border-slate-800 text-[11px] text-slate-400 leading-relaxed">
-                      <span className="text-amber-400/90 font-semibold block mb-0.5">السند في القانون المصري:</span>
-                      {currentRule.lawReference}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={handleCopyLegalReport}
-                    className="flex-1 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-all flex items-center justify-center gap-2 border border-slate-700 hover:scale-105 active:scale-95"
-                  >
-                    <Copy className="w-3.5 h-3.5 text-amber-400" />
-                    <span>{copiedMemo ? 'تم النسخ بنجاح ✓' : 'نسخ المذكرة الإجرائية'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleShareWhatsApp}
-                    className="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all flex items-center gap-1.5 hover:scale-105 active:scale-95"
-                    title="مشاركة الميعاد إلى واتساب الموكل"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>واتساب</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Right Output Card */}
-              <div className="lg:col-span-7 rounded-2xl bg-slate-950 border border-amber-500/20 p-6 sm:p-8 flex flex-col justify-between space-y-6">
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <span className="text-xs font-bold text-slate-400">نتيجة الفحص الإجرائي الآلي:</span>
-                    {deadlineInfo && (
-                      <span
-                        className={`text-xs font-black px-3 py-1 rounded-full transition-colors ${
-                          deadlineInfo.isExpired
-                            ? 'bg-rose-950 text-rose-300 border border-rose-800'
-                            : deadlineInfo.remainingDays <= 5
-                            ? 'bg-amber-950 text-amber-300 border border-amber-800 animate-pulse'
-                            : 'bg-emerald-950 text-emerald-300 border border-emerald-800'
-                        }`}
-                      >
-                        {deadlineInfo.isExpired
-                          ? 'انقضى الميعاد القانوني'
-                          : `متبقي ${deadlineInfo.remainingDays} يوماً على فوات الميعاد`}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <span className="text-xs text-slate-400 block">آخر موعد لإيداع وتقرير الطعن:</span>
-                    <div className="text-2xl sm:text-3xl font-black text-amber-400 font-headline">
-                      {deadlineInfo ? deadlineInfo.formattedDate : '—'}
-                    </div>
-                  </div>
-
-                  {deadlineInfo?.isWeekendExtended && (
-                    <div className="mt-4 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-start gap-2.5 leading-relaxed">
-                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
-                      <div>
-                        <span className="font-bold block">امتداد الميعاد للعطلة القضائية (المادة 18 مرافعات):</span>
-                        صادف اليوم الأخير للطعن عطلة رسمية (جمعة/سبت)، فامتد الميعاد تلقائياً إلى أول يوم عمل تالٍ طبقاً للمستقر عليه في أحكام محكمة النقض.
-                      </div>
-                    </div>
-                  )}
-
-                  <p className="mt-4 text-xs text-slate-400 leading-relaxed">
-                    {currentRule.description}
-                  </p>
-                </div>
-
-                <div className="pt-4 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
-                  <span>منظومة تنبيهات الطعون التلقائية</span>
-                  <Link to="/register" className="text-amber-400 hover:underline font-bold flex items-center gap-1 hover:translate-x-1 transition-transform">
-                    <span>تفعيل التنبيهات التلقائية لمكتبك</span>
-                    <ArrowRight className="w-3 h-3 rotate-180" />
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
+          <EgyptianCalculatorsPanel variant="dark" systemName={settings.systemName} />
         </RevealOnScroll>
 
         {/* =========================================================================
@@ -1105,7 +881,7 @@ ${deadlineInfo.isWeekendExtended ? '⚠️ تنبيه إجرائي: صادف ا�
               >
                 <span>اشتراك سنوي</span>
                 <span className="bg-emerald-500 text-white text-[10px] px-2 py-0.5 rounded-full font-bold">
-                  وفر شهرين (20%)
+                  شهرين مجاناً (وفر ١٦.٧٪)
                 </span>
               </button>
             </div>
@@ -1195,44 +971,50 @@ ${deadlineInfo.isWeekendExtended ? '⚠️ تنبيه إجرائي: صادف ا�
         </RevealOnScroll>
 
         {/* =========================================================================
-            SECTION 8: TESTIMONIALS
+            SECTION 8: ARCHITECTURAL GUARANTEES & CLIENT PORTAL SHOWCASE
            ========================================================================= */}
         <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 cv-auto">
           <div className="max-w-3xl mx-auto text-center mb-12 space-y-3">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-400 text-xs font-bold">
-              شهادات الثقة
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-amber-400 text-xs font-bold">
+              ضمانات المنظومة وبوابة الموكلين
             </span>
             <h2 className="text-2xl sm:text-4xl font-black text-white font-headline">
-              يثق بنا نخبة من كبار المستشارين والمحامين في مصر
+              مبنية خصيصاً لسرية مكتبك ورضا موكليك
             </h2>
+            <p className="text-xs sm:text-sm text-slate-400">
+              مواصفات هندسية وتشغيلية حقيقية يمكنك التحقق منها مباشرةً فور بدء تجربتك المجانية أو زيارة بوابة الموكل
+            </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {testimonials.map((t, idx) => (
+            {architectureGuarantees.map((item, idx) => (
               <div
                 key={idx}
                 className="rounded-3xl border border-slate-800 bg-[#0c1322] p-6 sm:p-7 flex flex-col justify-between space-y-5 hover:-translate-y-1 transition-transform"
               >
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <div className="flex text-amber-400 gap-0.5">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Star key={i} className="w-4 h-4 fill-amber-400" />
-                      ))}
-                    </div>
-                    <span className="text-[10px] bg-slate-800 text-amber-300 px-2 py-0.5 rounded-full font-bold">
-                      {t.firmType}
+                    <span className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center font-black text-xs border border-amber-500/20">
+                      0{idx + 1}
+                    </span>
+                    <span className="text-[10px] bg-slate-800 text-amber-300 px-2.5 py-0.5 rounded-full font-bold">
+                      {item.tag}
                     </span>
                   </div>
-                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed italic">
-                    "{t.quote}"
+                  <h3 className="text-base font-bold text-white font-headline">{item.title}</h3>
+                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    {item.description}
                   </p>
                 </div>
 
-                <div className="pt-4 border-t border-slate-800">
-                  <span className="font-bold text-xs text-white block">{t.author}</span>
-                  <span className="text-[11px] text-slate-400 block mt-0.5">{t.role}</span>
-                  <span className="text-[10px] text-amber-400 font-semibold block mt-0.5">{t.location}</span>
+                <div className="pt-4 border-t border-slate-800 flex items-center justify-between">
+                  <span className="text-[11px] text-amber-400 font-semibold">{item.subtitle}</span>
+                  {idx === 2 && (
+                    <Link to="/portal" className="text-xs text-emerald-400 hover:underline font-bold flex items-center gap-1">
+                      <span>معاينة البوابة</span>
+                      <ArrowRight className="w-3 h-3 rotate-180" />
+                    </Link>
+                  )}
                 </div>
               </div>
             ))}
@@ -1326,13 +1108,12 @@ ${deadlineInfo.isWeekendExtended ? '⚠️ تنبيه إجرائي: صادف ا�
               </p>
               <div className="pt-2 flex items-center gap-4 text-xs text-slate-400">
                 <span className="flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5 text-amber-400" />
-                  <span>{settings.contactPhone}</span>
-                </span>
-                <span className="flex items-center gap-1.5">
                   <Mail className="w-3.5 h-3.5 text-amber-400" />
-                  <span>{settings.contactEmail}</span>
+                  <span>{settings.supportEmail || 'support@baseera.legal'}</span>
                 </span>
+                <a href="#contact" className="text-amber-400 hover:underline font-semibold">
+                  اطلب عرضاً توضيحياً &larr;
+                </a>
               </div>
             </div>
 
@@ -1342,6 +1123,11 @@ ${deadlineInfo.isWeekendExtended ? '⚠️ تنبيه إجرائي: صادف ا�
                 <li>
                   <Link to="/login" className="hover:text-amber-400 transition-colors">
                     بوابة دخول مكاتب المحاماة
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/portal" className="hover:text-emerald-400 text-emerald-300 transition-colors font-semibold">
+                    بوابة متابعة الموكلين (كود القضية)
                   </Link>
                 </li>
                 <li>

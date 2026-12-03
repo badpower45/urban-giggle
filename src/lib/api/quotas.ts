@@ -155,3 +155,4 @@ export const upgradeFirmPlan = (newPlanId: 'individual' | 'office' | 'enterprise
   window.dispatchEvent(new CustomEvent('firm-subscription-updated'));
   return planInfo;
 };
+

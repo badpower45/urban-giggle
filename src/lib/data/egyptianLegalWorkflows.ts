@@ -1,3 +1,5 @@
+import { calculateEgyptianDeadlineExact, EgyptianHoliday } from './egyptianHolidays';
+
 /**
  * Egyptian Legal Procedures & Case Lifecycle Presets
  * Baseera Legal OS - Egyptian Jurisdiction Data Engine
@@ -33,7 +35,7 @@ export const EGYPTIAN_LEGAL_PROCEDURE_RULES: LegalProcedureRule[] = [
     nameEn: 'Misdemeanor Appeal',
     category: 'criminal',
     days: 10,
-    legalArticle: 'المادة 406 من قانون الإجراءات الجنائية',
+    legalArticle: 'المادة 406 من قانون الإجراءات الجنائية (تنبيه: يبدأ العمل بقانون الإجراءات الجنائية الجديد رقم 174 لسنة 2025 في 1 أكتوبر 2027 بموجب القانون 160 لسنة 2026)',
     urgencyDefault: 'critical',
     description: 'استئناف الحكم الحضوري الصادر من محكمة أول درجة جنح جزئية أمام محكمة الجنح المستأنفة.',
     consequenceOfExpiry: 'سقوط حق المتهم في الاستئناف وصيرورة الحكم نهائياً وواجب النفاذ الجبري فوراً.',
@@ -157,34 +159,17 @@ export const EGYPT_CASE_TYPES_DETAILED = [
 
 /**
  * Calculate statutory deadline with Article 18 legal holiday safety extension
+ * Includes Fridays, Saturdays, and ALL Egyptian Official Public Holidays
  */
-export function calculateStatutoryDeadline(startDateStr: string, daysToAdd: number): { targetDate: string; wasExtended: boolean } {
-  const d = new Date(startDateStr);
-  if (isNaN(d.getTime())) {
-    const today = new Date();
-    today.setDate(today.getDate() + daysToAdd);
-    return { targetDate: today.toISOString().split('T')[0], wasExtended: false };
-  }
-
-  d.setDate(d.getDate() + daysToAdd);
-
-  // Article 18 of the Egyptian Civil Procedure Code:
-  // If the last day of the legal deadline falls on a statutory holiday (Friday = 5, Saturday = 6 in court calendars),
-  // it extends automatically to the first working day following it.
-  const dayOfWeek = d.getDay();
-  let wasExtended = false;
-
-  if (dayOfWeek === 5) { // Friday
-    d.setDate(d.getDate() + 2); // Push to Sunday
-    wasExtended = true;
-  } else if (dayOfWeek === 6) { // Saturday (Official court holiday in many jurisdictions)
-    d.setDate(d.getDate() + 1); // Push to Sunday
-    wasExtended = true;
-  }
-
+export function calculateStatutoryDeadline(
+  startDateStr: string,
+  daysToAdd: number
+): { targetDate: string; wasExtended: boolean; holidayReasons: EgyptianHoliday[] } {
+  const result = calculateEgyptianDeadlineExact(startDateStr, daysToAdd);
   return {
-    targetDate: d.toISOString().split('T')[0],
-    wasExtended,
+    targetDate: result.targetDate,
+    wasExtended: result.wasExtended,
+    holidayReasons: result.holidayReasons,
   };
 }
 

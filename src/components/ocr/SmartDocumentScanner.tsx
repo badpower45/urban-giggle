@@ -42,8 +42,9 @@ import {
   ScannerState,
   SavedLegalEntityPayload,
 } from "../../types/ocr";
-import { analyzeLegalDocument } from "../../lib/api/ocr";
+import { analyzeLegalDocument, formatReadableFileSize } from "../../lib/api/ocr";
 import { appStore } from "../../lib/api/store";
+import { logAuditEvent } from "../../lib/api/audit";
 import { useToast } from "../common/Toast";
 
 interface SmartDocumentScannerProps {
@@ -86,6 +87,7 @@ export const SmartDocumentScanner: React.FC<SmartDocumentScannerProps> = ({
     summary: "",
   });
   const [documentType, setDocumentType] = useState<OcrDocumentType>(defaultDocumentType || "unknown");
+  const [preferredType, setPreferredType] = useState<OcrDocumentType | "auto">("auto");
   const [activeTab, setActiveTab] = useState<"preview" | "raw">("preview");
 
   // Document Viewer Controls
@@ -160,6 +162,7 @@ export const SmartDocumentScanner: React.FC<SmartDocumentScannerProps> = ({
     try {
       const response = await analyzeLegalDocument(file, {
         signal: abortController.signal,
+        preferredType,
         onProgress: (currentStage, percent, message) => {
           setStage(currentStage);
           setProgressPercent(percent);
@@ -219,19 +222,19 @@ export const SmartDocumentScanner: React.FC<SmartDocumentScannerProps> = ({
     let mockFile: File;
     if (type === "police") {
       mockFile = new File(
-        ["mock police report content"],
+        ["محضر شرطة قسم الدقي - بلاغ جنحة نصب وشيك بدون رصيد ".repeat(650)],
         "محضر_شرطة_جنح_الدقي_14820.pdf",
         { type: "application/pdf" }
       );
     } else if (type === "contract") {
       mockFile = new File(
-        ["mock lease contract content"],
+        ["عقد إيجار وحدة تجارية مشاهرة وتوثيق قصر النيل ".repeat(650)],
         "عقد_ايجار_وحدة_تجارية_مشاهرة.pdf",
         { type: "application/pdf" }
       );
     } else {
       mockFile = new File(
-        ["mock court case statement"],
+        ["صحيفة افتتاح دعوى تعويض مدني كلي شمال القاهرة ".repeat(650)],
         "صحيفة_دعوى_تعويض_مدني_4892.pdf",
         { type: "application/pdf" }
       );
@@ -241,25 +244,36 @@ export const SmartDocumentScanner: React.FC<SmartDocumentScannerProps> = ({
 
   // State 3: Save Extracted Entity
   const handleSaveToSystem = (target: "case" | "police_report") => {
+    const firmId = appStore.getFirm()?.id || "firm-1";
+    const userId = appStore.getUser()?.id || "user-1";
+    const clientName = formData.plaintiffName || "موكل جديد";
+    const existingClient = appStore.getClients().find((c) => c.full_name === clientName);
+    const clientId =
+      existingClient?.id ||
+      appStore.addClient({
+        full_name: clientName,
+        client_type: "individual",
+        phone: "",
+      }).id;
+
     const payload: SavedLegalEntityPayload = {
       entityType: target,
       title:
         target === "case"
-          ? `دعوى ${formData.plaintiffName || "موكل"} ضد ${formData.defendantName || "خصم"}`
+          ? `دعوى ${clientName} ضد ${formData.defendantName || "الخصم"}`
           : `محضر ${formData.caseNumber || "جديد"}`,
       caseNumber: formData.caseNumber || "غير محدد",
-      clientName: formData.plaintiffName || "موكل جديد",
+      clientName,
       opponentName: formData.defendantName || "الخصم",
       date: formData.date || new Date().toISOString().split("T")[0],
       summary: formData.summary || "",
       confidenceScore: extractedResponse?.confidenceScore || 90,
     };
 
-    // Store in appStore directly for immediate UI reflection in Siyaq
     if (target === "case") {
       appStore.addCase({
-        firm_id: "firm-1",
-        client_id: "client-1",
+        firm_id: firmId,
+        client_id: clientId,
         court_id: "court-1",
         case_type_id: "ct1",
         case_type_name: "مدني",
@@ -271,17 +285,22 @@ export const SmartDocumentScanner: React.FC<SmartDocumentScannerProps> = ({
         filing_date: payload.date,
         description: payload.summary,
         status: "active",
-        court_name: "محكمة استئناف القاهرة",
+        court_name: "محكمة شمال القاهرة الابتدائية",
         court_governorate: "القاهرة",
         circuit: "الدائرة 7 مدني",
         client_role: "plaintiff",
         total_fees: 15000,
         total_paid: 5000,
-        created_by: "user-1",
+        created_by: userId,
+      });
+      logAuditEvent({
+        action_type: "إنشاء قضية",
+        description: `فتح ملف قضية تلقائياً عبر الماسح الضوئي: "${payload.title}" (${payload.caseNumber})`,
+        status: "success",
       });
     } else {
       appStore.addPoliceReport({
-        client_id: "client-1",
+        client_id: clientId,
         client_name: payload.clientName,
         report_number: payload.caseNumber,
         report_year: new Date().getFullYear(),
@@ -295,7 +314,12 @@ export const SmartDocumentScanner: React.FC<SmartDocumentScannerProps> = ({
         status: "under_investigation",
         total_fees: 4000,
         total_expenses: 500,
-        created_by: "user-1",
+        created_by: userId,
+      });
+      logAuditEvent({
+        action_type: "رفع مستند",
+        description: `استخراج وقيد محضر شرطة عبر الماسح الضوئي: "${payload.caseNumber}"`,
+        status: "success",
       });
     }
 
@@ -363,6 +387,33 @@ export const SmartDocumentScanner: React.FC<SmartDocumentScannerProps> = ({
   // ==========================================
   const renderIdleState = () => (
     <div className="space-y-6">
+      {/* Document Type Classification Hint Selector */}
+      <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-border">
+        <span className="text-xs font-bold text-foreground">تحديد نوع المستند قبل المسح (اختياري):</span>
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            { id: "auto" as const, label: "تحديد تلقائي ذكي" },
+            { id: "police_report" as const, label: "محضر شرطة / نيابة" },
+            { id: "court_case" as const, label: "صحيفة دعوى / حكم" },
+            { id: "contract" as const, label: "عقد أو اتفاق" },
+          ].map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setPreferredType(opt.id)}
+              className={cn(
+                "px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors",
+                preferredType === opt.id
+                  ? "bg-primary text-white border-primary"
+                  : "bg-white text-muted-foreground border-border hover:text-primary"
+              )}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -545,7 +596,7 @@ export const SmartDocumentScanner: React.FC<SmartDocumentScannerProps> = ({
                 {selectedFile?.name || "المستند المرفوع"}
               </p>
               <p className="text-[10px] text-muted-foreground">
-                {((selectedFile?.size || 0) / 1024).toFixed(1)} KB • {extractedResponse?.metadata?.ocrEngine || "OCR Engine"}
+                {formatReadableFileSize(selectedFile?.size || 0)} • {extractedResponse?.metadata?.ocrEngine || "OCR Engine"}
               </p>
             </div>
           </div>

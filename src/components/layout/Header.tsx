@@ -35,7 +35,8 @@ import { Button } from "../ui/button";
 
 import { GlobalSearchDialog } from "../common/GlobalSearchDialog";
 import { SubmitComplaintModal } from "../common/SubmitComplaintModal";
-import { Globe } from "lucide-react";
+import { Globe, Languages } from "lucide-react";
+import { useLanguage } from "../../lib/i18n/LanguageContext";
 
 interface HeaderProps {
   onOpenMobileMenu: () => void;
@@ -43,6 +44,7 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
   const navigate = useNavigate();
+  const { lang, toggleLang, t } = useLanguage();
   const [storeState, setStoreState] = useState(appStore.getState());
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isComplaintModalOpen, setIsComplaintModalOpen] = useState(false);
@@ -98,7 +100,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
             >
               <span className="flex items-center gap-2 truncate">
                 <Search className="w-4 h-4 text-muted-foreground shrink-0" />
-                <span className="truncate">بحث سريع في القضايا، الموكلين، والرول...</span>
+                <span className="truncate">
+                  {t("بحث سريع في القضايا، الموكلين، والرول...", "Quick search in cases, clients, sessions...")}
+                </span>
               </span>
               <kbd className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono font-bold bg-white border border-slate-200 rounded text-slate-500 shadow-2xs">
                 Ctrl+K
@@ -119,12 +123,23 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
             <Search className="w-4 h-4" />
           </Button>
 
+          {/* Bilingual AR / EN Toggle */}
+          <button
+            type="button"
+            onClick={toggleLang}
+            className="flex h-9 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors"
+            title={t("التبديل إلى الإنجليزية", "Switch to Arabic")}
+          >
+            <Languages className="w-3.5 h-3.5 text-primary" />
+            <span>{lang === "ar" ? "EN" : "عربي"}</span>
+          </button>
+
           {/* Quick Add Button */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="sm" className="gap-1.5 text-xs font-medium rounded-lg h-9">
                 <PlusCircle className="w-4 h-4" />
-                <span className="hidden sm:inline">إضافة جديدة</span>
+                <span className="hidden sm:inline">{t("إضافة جديدة", "Quick Add")}</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52">

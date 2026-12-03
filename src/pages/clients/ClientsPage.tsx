@@ -15,9 +15,12 @@ import {
   X,
   Mail,
   MapPin,
+  FileSpreadsheet,
 } from "lucide-react";
 import { apiClient } from "../../lib/api/client";
+import { appStore } from "../../lib/api/store";
 import { Client, ClientType } from "../../types";
+import { ExcelImportModal } from "../../components/common/ExcelImportModal";
 import { CountBadge } from "../../components/common/CountBadge";
 import { ViewToggle } from "../../components/common/ViewToggle";
 import { EmptyState } from "../../components/common/EmptyState";
@@ -38,7 +41,8 @@ export const ClientsPage: React.FC = () => {
   const [sortBy, setSortBy] = useState("newest");
   const [viewMode, setViewMode] = useState<"grid" | "table">("table");
 
-  // Modal create client
+  // Modal create client & import
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [fullName, setFullName] = useState("");
   const [clientType, setClientType] = useState<ClientType>("individual");
@@ -65,6 +69,10 @@ export const ClientsPage: React.FC = () => {
 
   useEffect(() => {
     loadClients();
+    const unsubscribe = appStore.subscribe(() => {
+      setClients([...appStore.getClients()]);
+    });
+    return () => unsubscribe();
   }, []);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -133,6 +141,14 @@ export const ClientsPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIsImportOpen(true)}
+            className="h-9 shrink-0 hidden sm:flex items-center gap-1.5 border border-emerald-200 bg-emerald-50/70 px-3 text-xs font-semibold text-emerald-800 rounded-lg hover:bg-emerald-100 transition-colors shadow-2xs"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+            <span>استيراد Excel</span>
+          </button>
           <button
             type="button"
             onClick={() => setIsCreateOpen(true)}
@@ -509,6 +525,13 @@ export const ClientsPage: React.FC = () => {
           </form>
         </DialogContent>
       </Dialog>
+
+      <ExcelImportModal
+        open={isImportOpen}
+        onOpenChange={setIsImportOpen}
+        entity="clients"
+        onImported={() => setClients([...appStore.getClients()])}
+      />
     </div>
   );
 };

@@ -1295,4 +1295,126 @@ export const SAMPLE_CONTRACT_TEMPLATES: ContractTemplate[] = [
     updated_at: '2026-09-18T12:00:00Z',
     is_active: true,
   },
+
+  // 21. صحيفة افتتاح دعوى تعويض مدني
+  {
+    id: 'tmpl-lawsuit-compensation',
+    name: 'صحيفة افتتاح دعوى تعويض مدني (مادة ١٦٣ مدني)',
+    name_en: 'Civil Compensation Lawsuit Petition',
+    description: 'صحيفة دعوى تعويض مكتملة الأركان وفقاً لقانون المرافعات المدنية والتجارية شاملة الوقائع والأسانيد القانونية والطلبات الختامية وإعلان قلم المحضرين.',
+    category: 'litigation',
+    variables: ['contract_date', 'first_party_name', 'first_party_id', 'first_party_address', 'second_party_name', 'second_party_address', 'competent_court', 'contract_value', 'case_number'],
+    html_content: `
+<div class="legal-contract" dir="rtl">
+  <h2 style="text-align: center; font-weight: 800; font-size: 21px; margin-bottom: 10px;">صحيفة افتتاح دعوى تعويض مدني</h2>
+  <p style="text-align: center; font-size: 13px; color: #475569; margin-bottom: 18px;">مقدمة أمام: <strong><span data-variable-id="competent_court" class="siyaq-variable-chip">{{competent_court}}</span></strong></p>
+
+  <p style="line-height: 2;">إنه في يوم <span data-variable-id="contract_date" class="siyaq-variable-chip">{{contract_date}}</span> الموافق .... / .... / 2026، بناءً على طلب السيد/ <strong><span data-variable-id="first_party_name" class="siyaq-variable-chip">{{first_party_name}}</span></strong>، المقيم في: <span data-variable-id="first_party_address" class="siyaq-variable-chip">{{first_party_address}}</span>، ومحله المختار مكتب وكيله القانوني.</p>
+
+  <p style="line-height: 2; margin-top: 10px;">أنا محضر محكمة .................... قد انتقلت في تاريخه أعلاه إلى حيث يقيم وأعلنت:<br/>
+  السيد/ <strong><span data-variable-id="second_party_name" class="siyaq-variable-chip">{{second_party_name}}</span></strong>، المقيم في: <span data-variable-id="second_party_address" class="siyaq-variable-chip">{{second_party_address}}</span>. (مخاطباً مع: ....................)</p>
+
+  <h3 style="margin-top: 18px; font-weight: 700;">أولاً: الوقائع والأسانيد</h3>
+  <p style="line-height: 2;">تخلص وقائع الدعوى الراهنة في إخلال المعلن إليه بالتزاماته التعاقدية والقانونية تجاه الطالب مما ألحق به أضراراً مادية وأدبية جسيمة ثابتة بالمستندات المرفقة في الدعوى رقم (<span data-variable-id="case_number" class="siyaq-variable-chip">{{case_number}}</span>). وحيث إن المادة ١٦٣ من القانون المدني تنص على أن كل خطأ سبب ضرراً للغير يلزم من ارتكبه بالتعويض، والمادة ٢٢١ تشمل ما لحق الدائن من خسارة وما فاته من كسب.</p>
+
+  <h3 style="margin-top: 18px; font-weight: 700;">بناءً عليه</h3>
+  <p style="line-height: 2;">أنا المحضر سالف الذكر قد انتقلت وأعلنت المعلن إليه بصورة من هذه الصحيفة، وكلفته الحضور أمام <strong><span data-variable-id="competent_court" class="siyaq-variable-chip">{{competent_court}}</span></strong> بجلستها المنعقدة يوم .... الموافق ..../..../2026 ليسمع الحكم عليه بإلزامه بأن يؤدي للطالب مبلغاً وقدره <strong><span data-variable-id="contract_value" class="siyaq-variable-chip">{{contract_value}}</span> جنيهاً مصرياً</strong> تعويضاً مادياً وأدبياً جابراً للضرر، مع إلزامه بالمصاريف ومقابل أتعاب المحاماة، بحكم مشمول بالنفاذ المعجل. ولأجل العلم،،،</p>
+</div>
+    `.trim(),
+    created_at: '2026-11-25T10:00:00Z',
+    updated_at: '2026-11-25T10:00:00Z',
+    is_active: true,
+  },
+
+  // 22. إنذار رسمي على يد محضر بفسخ عقد
+  {
+    id: 'tmpl-notice-termination',
+    name: 'إنذار رسمي على يد محضر بفسخ عقد وتنفيذ التزام',
+    name_en: 'Official Bailiff Notice of Contract Termination',
+    description: 'صيغة إنذار رسمي مُعلَن على يد محضر لإنذار الخصم بفسخ العقد وإزالة المخالفة أو إخلاء العين خلال الأجل القانوني.',
+    category: 'litigation',
+    variables: ['contract_date', 'first_party_name', 'first_party_address', 'second_party_name', 'second_party_address', 'contract_value'],
+    html_content: `
+<div class="legal-contract" dir="rtl">
+  <h2 style="text-align: center; font-weight: 800; font-size: 21px; margin-bottom: 16px;">إنذار رسمي على يد محضر بفسخ عقد وتنبيه بالوفاء</h2>
+  <p style="line-height: 2;">إنه في يوم <span data-variable-id="contract_date" class="siyaq-variable-chip">{{contract_date}}</span>، بناءً على طلب السيد/ <strong><span data-variable-id="first_party_name" class="siyaq-variable-chip">{{first_party_name}}</span></strong> المقيم في: <span data-variable-id="first_party_address" class="siyaq-variable-chip">{{first_party_address}}</span>.</p>
+  <p style="line-height: 2; margin-top: 8px;">أنا محضر محكمة .................... قد انتقلت وأنذرت:<br/>
+  السيد/ <strong><span data-variable-id="second_party_name" class="siyaq-variable-chip">{{second_party_name}}</span></strong> المقيم في: <span data-variable-id="second_party_address" class="siyaq-variable-chip">{{second_party_address}}</span>.</p>
+  <h3 style="margin-top: 16px; font-weight: 700;">الموضــوع</h3>
+  <p style="line-height: 2;">بموجب العقد المبرم بين المنذر والمنذر إليه، التزم المنذر إليه بسداد المستحقات المالية البالغة <strong><span data-variable-id="contract_value" class="siyaq-variable-chip">{{contract_value}}</span> ج.م</strong> وتنفيذ بنود الاتفاق، إلا أنه امتنع عن الوفاء رغم المطالبات الودية. ولما كانت المادة ١٥٧ من القانون المدني تجيز للمتعاقد طلب الفسخ مع التعويض بعد إعذار المدين، فإن المنذر ينبه على المنذر إليه بضرورة السداد والتنفيذ خلال <strong>١٥ يوماً</strong> من تاريخ إعلانه بهذا الإنذار وإلا اعتُبر العقد مفسوخاً مع حفظ كافة حقوق المنذر في المطالبة القضائية بالتعويض. ولأجل العلم،،،</p>
+</div>
+    `.trim(),
+    created_at: '2026-11-25T10:00:00Z',
+    updated_at: '2026-11-25T10:00:00Z',
+    is_active: true,
+  },
+
+  // 23. إعذار رسمي بالوفاء قبل رفع الدعوى
+  {
+    id: 'tmpl-demand-payment',
+    name: 'إعذار رسمي بالوفاء بمديونية قبل رفع الدعوى (مادة ٢١٨ مدني)',
+    name_en: 'Formal Legal Payment Demand Notice',
+    description: 'إعذار رسمي لوضع المدين في موضع المتأخر قانوناً قبل تحريك الدعوى القضائية وبدء سريان الفوائد القانونية.',
+    category: 'litigation',
+    variables: ['contract_date', 'first_party_name', 'first_party_address', 'second_party_name', 'second_party_address', 'contract_value'],
+    html_content: `
+<div class="legal-contract" dir="rtl">
+  <h2 style="text-align: center; font-weight: 800; font-size: 21px; margin-bottom: 16px;">إعذار وتنبيه رسمي بالوفاء طبقاً للمادة ٢١٨ مدني</h2>
+  <p style="line-height: 2;">بناءً على طلب السيد/ <strong><span data-variable-id="first_party_name" class="siyaq-variable-chip">{{first_party_name}}</span></strong>، ينبه وينذر على السيد/ <strong><span data-variable-id="second_party_name" class="siyaq-variable-chip">{{second_party_name}}</span></strong> والمقيم في: <span data-variable-id="second_party_address" class="siyaq-variable-chip">{{second_party_address}}</span>، بوجوب سداد مبلغ <strong><span data-variable-id="contract_value" class="siyaq-variable-chip">{{contract_value}}</span> جنيهاً مصرياً</strong> المستحق في ذمته بموجب المعاملة المؤرخة <span data-variable-id="contract_date" class="siyaq-variable-chip">{{contract_date}}</span> وذلك خلال ٧ أيام من تاريخ استلام هذا الإعذار، وإلا سيضطر الطالب لاتخاذ الإجراءات القضائية واستصدار أمر الأداء مع تحميل المنذر إليه المصروفات والفوائد القانونية طبقاً للمادة ٢٢٦ من القانون المدني المصري.</p>
+</div>
+    `.trim(),
+    created_at: '2026-11-25T10:00:00Z',
+    updated_at: '2026-11-25T10:00:00Z',
+    is_active: true,
+  },
+
+  // 24. صحيفة استئناف حكم مدني / تجاري
+  {
+    id: 'tmpl-appeal-petition',
+    name: 'صحيفة استئناف حكم مدني / تجاري (مادة ٢٢٧ مرافعات)',
+    name_en: 'Civil Appeal Statement',
+    description: 'صحيفة استئناف متكاملة الأسباب القانونية (الخطأ في تطبيق القانون والقصور في التسبيب والفساد في الاستدلال).',
+    category: 'litigation',
+    variables: ['contract_date', 'first_party_name', 'first_party_address', 'second_party_name', 'second_party_address', 'competent_court', 'case_number'],
+    html_content: `
+<div class="legal-contract" dir="rtl">
+  <h2 style="text-align: center; font-weight: 800; font-size: 21px; margin-bottom: 12px;">صحيفة استئناف حكم صادر من محكمة أول درجة</h2>
+  <p style="text-align: center; font-size: 13px; margin-bottom: 16px;">مقدمة إلى: <strong><span data-variable-id="competent_court" class="siyaq-variable-chip">{{competent_court}}</span></strong> (الدائرة الاستئنافية)</p>
+  <p style="line-height: 2;">بناءً على طلب السيد/ <strong><span data-variable-id="first_party_name" class="siyaq-variable-chip">{{first_party_name}}</span></strong> (المستأنف) ضد السيد/ <strong><span data-variable-id="second_party_name" class="siyaq-variable-chip">{{second_party_name}}</span></strong> (المستأنف ضده)، المقيم في: <span data-variable-id="second_party_address" class="siyaq-variable-chip">{{second_party_address}}</span>.</p>
+  <h3 style="margin-top: 14px; font-weight: 700;">موضوع الاستئناف</h3>
+  <p style="line-height: 2;">استئناف الحكم الصادر في الدعوى رقم (<span data-variable-id="case_number" class="siyaq-variable-chip">{{case_number}}</span>) بتاريخ <span data-variable-id="contract_date" class="siyaq-variable-chip">{{contract_date}}</span>. وحيث إن الحكم المستأنف قد شابه القصور في التسبيب، والفساد في الاستدلال، ومخالفة الثابت بالأوراق والخطأ في تطبيق القانون للأسباب الآتية: (١) الإخلال بحق الدفاع... (٢) عدم بحث مستندات المستأنف الجوهرية...</p>
+  <h3 style="margin-top: 14px; font-weight: 700;">الطلبـات</h3>
+  <p style="line-height: 2;">يلتمس المستأنف الحكم: أولاً بقبول الاستئناف شكلاً لقيده في الميعاد القانوني المقرر بالمادة ٢٢٧ مرافعات. ثانياً: وفي الموضوع بإلغاء الحكم المستأنف والقضاء مجدداً بطلبات المستأنف مع إلزام المستأنف ضده بالمصروفات وأتعاب المحاماة عن درجتي التقاضي.</p>
+</div>
+    `.trim(),
+    created_at: '2026-11-25T10:00:00Z',
+    updated_at: '2026-11-25T10:00:00Z',
+    is_active: true,
+  },
+
+  // 25. مذكرة دفاع ختامية مقدمة للمحكمة
+  {
+    id: 'tmpl-defense-memo',
+    name: 'مذكرة دفاع ختامية بدفاع الخصم (مقدمة بجلسة المرافعة)',
+    name_en: 'Closing Legal Defense Memorandum',
+    description: 'نموذج مذكرة دفاع منسقة باحترافية تحتوي على الدفوع الشكلية والموضوعية والمبادئ القضائية والطلبات الختامية.',
+    category: 'litigation',
+    variables: ['competent_court', 'case_number', 'first_party_name', 'second_party_name', 'contract_date'],
+    html_content: `
+<div class="legal-contract" dir="rtl">
+  <h2 style="text-align: center; font-weight: 800; font-size: 21px; margin-bottom: 10px;">مذكرة بدفاع</h2>
+  <p style="text-align: center; font-size: 13px; margin-bottom: 18px;">مقدمة أمام <strong><span data-variable-id="competent_court" class="siyaq-variable-chip">{{competent_court}}</span></strong> في الدعوى رقم <strong><span data-variable-id="case_number" class="siyaq-variable-chip">{{case_number}}</span></strong></p>
+  <p style="line-height: 2;"><strong>مقدمة من:</strong> <span data-variable-id="first_party_name" class="siyaq-variable-chip">{{first_party_name}}</span> — <strong>ضد:</strong> <span data-variable-id="second_party_name" class="siyaq-variable-chip">{{second_party_name}}</span> — <strong>لجلسة:</strong> <span data-variable-id="contract_date" class="siyaq-variable-chip">{{contract_date}}</span>.</p>
+  <h3 style="margin-top: 14px; font-weight: 700;">أولاً: الدفوع الشكلية</h3>
+  <p style="line-height: 2;">ندفع بـ [عدم قبول الدعوى لرفعها من أو على غير ذي صفة / سقوط الحق بالتقادم / بطلان الإعلان] استناداً لنصوص قانون المرافعات وأحكام محكمة النقض المستقرة.</p>
+  <h3 style="margin-top: 14px; font-weight: 700;">ثانياً: الدفاع الموضوعي</h3>
+  <p style="line-height: 2;">تأسيساً على المستندات المقدمة بحافظة مستنداتنا، نوضح لعدالة المحكمة الموقرة أن دعوى الخصم تفتقر للسند القانوني والواقعي الصحيح...</p>
+  <h3 style="margin-top: 14px; font-weight: 700;">بنـاءً عليـه (الطلبات)</h3>
+  <p style="line-height: 2;">نصمم على طلباتنا الواردة بصحيفة الدعوى / نلتمس الحكم أصلياً بقبول الدفوع الشكلية، واحتياطياً برفض الدعوى وإلزام رافعها بالمصاريف والأتعاب.</p>
+</div>
+    `.trim(),
+    created_at: '2026-11-25T10:00:00Z',
+    updated_at: '2026-11-25T10:00:00Z',
+    is_active: true,
+  },
 ];

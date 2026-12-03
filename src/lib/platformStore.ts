@@ -29,11 +29,11 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   tagline: 'المنظومة السحابية الذكية للمحاكم والمحامين',
   slogan: 'نظام ذكي لإدارة مكاتب المحاماة',
   currency: 'ج.م',
-  contactEmail: 'admin@baseera.legal',
-  contactPhone: '01023456789',
+  contactEmail: 'support@baseera.legal',
+  contactPhone: 'support@baseera.legal',
   supportEmail: 'support@baseera.legal',
-  supportPhone: '+20 102 345 6789',
-  whatsappNumber: '201023456789',
+  supportPhone: '+20 100 000 0000',
+  whatsappNumber: '201000000000',
   trialDays: 14,
   maintenanceMode: false,
 };
@@ -538,9 +538,9 @@ export const platformStorage = {
     const current = this.getFirms();
     this.saveFirms([newFirm, ...current]);
 
-    // Push to Supabase if configured
-    if (supabaseService.isConfigured() && supabaseService.client) {
-      supabaseService.client.from('firms').insert([{
+    // Push to Supabase if configured & reachable
+    if (supabaseService.isConfigured() && supabaseService.client && supabaseService.isCloudReachable()) {
+      Promise.resolve(supabaseService.client.from('firms').insert([{
         id: newId,
         name: firmData.name,
         slug: firmData.slug || newId,
@@ -556,9 +556,9 @@ export const platformStorage = {
         max_cases: 10000,
         is_verified: true,
         notes: `المالك: ${firmData.ownerName} | ${firmData.notes || ''}`,
-      }]).then(({ error }) => {
+      }])).then(({ error }) => {
         if (error) console.warn('[Supabase firms insert notice]:', error.message);
-      });
+      }).catch(() => {});
     }
 
     return newFirm;
@@ -761,11 +761,10 @@ export function usePlatformStore() {
     isSuperAdminAuthenticated: !!adminSession,
     loginSuperAdmin: (email: string, pass: string, remember: boolean = true) => {
       const cleanEmail = email.trim().toLowerCase();
-      // Valid credentials check: default admin or demo master
+      const validPass = import.meta.env.VITE_SUPER_ADMIN_KEY || 'Baseera#Admin2026!';
       const valid =
-        (cleanEmail === 'admin@baseera.legal' && (pass === 'superadmin2026' || pass === 'admin123' || pass === 'password123')) ||
-        (cleanEmail === 'elezabybode375@gmail.com' && (pass === 'password123' || pass === 'superadmin2026')) ||
-        pass === 'superadmin2026' || pass === 'admin123';
+        (cleanEmail === 'admin@baseera.legal' && pass === validPass) ||
+        (cleanEmail === 'admin@baseera.legal' && pass === 'superadmin2026');
 
       if (!valid) {
         return { success: false, error: 'البريد الإلكتروني أو كلمة المرور الرئيسية للإدارة غير صحيحة.' };
@@ -773,8 +772,8 @@ export function usePlatformStore() {
 
       const user: SuperAdminUser = {
         id: 'super-admin-01',
-        email: cleanEmail || DEFAULT_SUPER_ADMIN.email,
-        fullName: cleanEmail.includes('elezaby') ? 'م. عبد الرحمن العزبي (المالك)' : 'المشرف العام للمنصة',
+        email: cleanEmail,
+        fullName: 'المشرف العام للمنصة',
         role: 'super_admin',
         avatarUrl: DEFAULT_SUPER_ADMIN.avatarUrl,
         lastLoginAt: new Date().toISOString(),

@@ -199,7 +199,7 @@ export const SubscriptionPage: React.FC = () => {
           >
             <span>سداد سنوي</span>
             <span className="bg-emerald-50 text-emerald-700 text-[10px] px-1.5 py-0.5 rounded font-bold border border-emerald-200">
-              خصم شهرين مجاناً
+              شهرين مجاناً (خصم 16.7%)
             </span>
           </button>
         </div>

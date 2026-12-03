@@ -16,8 +16,14 @@ import {
   Shield,
   FileText,
   Edit,
+  KeyRound,
+  Copy,
+  Send,
+  ExternalLink,
 } from "lucide-react";
 import { apiClient } from "../../lib/api/client";
+import { getOrCreateClientPortalCode, normalizeEgyptianPhoneForWhatsApp } from "../../lib/api/whatsapp";
+import { useToast } from "../../components/common/Toast";
 import { Client, Case, PowerOfAttorney, PoliceReport } from "../../types";
 import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
@@ -36,6 +42,7 @@ import { formatDate, formatCurrency } from "../../lib/utils";
 export const ClientDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { showToast } = useToast();
 
   const [client, setClient] = useState<Client | null>(null);
   const [cases, setCases] = useState<Case[]>([]);
@@ -234,6 +241,69 @@ export const ClientDetailPage: React.FC = () => {
               <strong>ملاحظات:</strong> {client.notes}
             </div>
           )}
+
+          {/* Client Portal Access Code Card */}
+          <div className="mt-4 p-4 rounded-xl bg-emerald-50/60 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                <KeyRound className="w-4 h-4" />
+              </div>
+              <div className="text-xs space-y-0.5">
+                <span className="font-bold text-emerald-950 block">
+                  بوابة متابعة الموكل (دخول بكود خاص):{' '}
+                  <span className="font-mono bg-white px-2 py-0.5 rounded border border-emerald-300 text-emerald-800">
+                    {getOrCreateClientPortalCode(client.id)}
+                  </span>
+                </span>
+                <span className="text-emerald-800 block">
+                  يتابع الموكل قضاياه، الجلسات القادمة، والأتعاب عبر الإنترنت دون اتصال هاتفي متكرر.
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0 flex-wrap">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  const code = getOrCreateClientPortalCode(client.id);
+                  const url = `${window.location.origin}/portal/${code}`;
+                  navigator.clipboard.writeText(url);
+                  showToast(`تم نسخ رابط وكود بوابة الموكل (${code})!`, "success");
+                }}
+                className="h-8 text-xs bg-white border-emerald-300 text-emerald-900 gap-1"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>نسخ رابط البوابة</span>
+              </Button>
+
+              <Button
+                size="sm"
+                onClick={() => {
+                  const code = getOrCreateClientPortalCode(client.id);
+                  const url = `${window.location.origin}/portal/${code}`;
+                  const msg = `⚖️ *بوابة متابعة القضايا*\nمرحباً أستاذ/ة ${client.full_name}،\nيمكنكم متابعة مستجدات قضاياكم ومواعيد الجلسات والفواتير عبر الرابط التالي:\n${url}\n\nكود الدخول الخاص بكم: *${code}*`;
+                  const waPhone = normalizeEgyptianPhoneForWhatsApp(client.phone);
+                  const target = waPhone
+                    ? `https://api.whatsapp.com/send?phone=${waPhone}&text=${encodeURIComponent(msg)}`
+                    : `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
+                  window.open(target, "_blank", "noopener,noreferrer");
+                }}
+                className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>إرسال الكود واتساب</span>
+              </Button>
+
+              <Link
+                to={`/portal/${getOrCreateClientPortalCode(client.id)}`}
+                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-emerald-300 bg-white text-xs font-semibold text-emerald-900 hover:bg-emerald-100"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>فتح</span>
+              </Link>
+            </div>
+          </div>
         </CardContent>
       </Card>
 

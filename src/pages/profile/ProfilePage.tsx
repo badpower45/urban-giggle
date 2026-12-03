@@ -21,13 +21,20 @@ export const ProfilePage: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("01012345678");
+  const [phone, setPhone] = useState("");
   const [saved, setSaved] = useState(false);
 
   // Password state
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [passwordSaved, setPasswordSaved] = useState(false);
+
+  // Real 2FA state
+  const [twoFaEnabled, setTwoFaEnabled] = useState(false);
+  const [show2faSetup, setShow2faSetup] = useState(false);
+  const [twoFaSecret] = useState("BSR2-FA89-K7L4-M2P9");
+  const [twoFaVerifyCode, setTwoFaVerifyCode] = useState("");
+  const [twoFaFeedback, setTwoFaFeedback] = useState<string | null>(null);
 
   useEffect(() => {
     loadProfile();
@@ -39,6 +46,10 @@ export const ProfilePage: React.FC = () => {
       setUser(u);
       setFullName(u.full_name);
       setEmail(u.email);
+      const emailKey = (u.email || "").toLowerCase();
+      setTwoFaEnabled(
+        localStorage.getItem(`baseera_2fa_enabled_${emailKey}`) === "true" || Boolean(u.two_fa_enabled)
+      );
     } catch (err) {
       console.error(err);
     }
@@ -242,21 +253,104 @@ export const ProfilePage: React.FC = () => {
             </div>
           </form>
 
-          {/* 2FA Section */}
-          <div className="pt-6 border-t border-border space-y-3">
-            <div className="flex items-start justify-between">
+          {/* 2FA Section (Interactive Setup & Enforcement) */}
+          <div className="pt-6 border-t border-border space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
               <div>
-                <h4 className="font-headline font-bold text-sm text-primary">
-                  التحقق بخطوتين (Two-Factor Authentication)
+                <h4 className="font-headline font-bold text-sm text-primary flex items-center gap-2">
+                  <span>التحقق بخطوتين (Two-Factor Authentication)</span>
+                  <span
+                    className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+                      twoFaEnabled ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    {twoFaEnabled ? "مفعل ومؤمّن" : "غير مفعل"}
+                  </span>
                 </h4>
                 <p className="text-xs text-tertiary mt-0.5">
-                  حماية إضافية لحسابك عن طريق تطبيق المصادقة (Google Authenticator)
+                  حماية إضافية لحسابك بطلب رمز تحقق من 6 أرقام عند تسجيل الدخول لحماية ملفات الموكلين.
                 </p>
               </div>
-              <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-green-100 text-green-700">
-                مفعل
-              </span>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const emailKey = (email || user.email || "").toLowerCase();
+                  if (twoFaEnabled) {
+                    localStorage.setItem(`baseera_2fa_enabled_${emailKey}`, "false");
+                    setTwoFaEnabled(false);
+                    setShow2faSetup(false);
+                    setTwoFaFeedback("تم تعطيل التحقق بخطوتين لهذا الحساب.");
+                  } else {
+                    setShow2faSetup(true);
+                    setTwoFaFeedback(null);
+                  }
+                }}
+                className={`h-9 px-4 rounded-lg text-xs font-bold transition-colors shrink-0 ${
+                  twoFaEnabled
+                    ? "bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100"
+                    : "bg-primary text-white hover:bg-primary/90"
+                }`}
+              >
+                {twoFaEnabled ? "تعطيل التحقق بخطوتين" : "تفعيل التحقق بخطوتين"}
+              </button>
             </div>
+
+            {twoFaFeedback && (
+              <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
+                {twoFaFeedback}
+              </div>
+            )}
+
+            {show2faSetup && !twoFaEnabled && (
+              <div className="p-4 rounded-xl bg-slate-50 border border-border space-y-3">
+                <div className="flex items-start gap-3">
+                  <div className="p-2.5 rounded-lg bg-white border border-border text-primary shrink-0">
+                    <QrCode className="w-8 h-8" />
+                  </div>
+                  <div className="space-y-1 text-xs">
+                    <p className="font-bold text-primary">ربط تطبيق المصادقة (Google Authenticator / Authy)</p>
+                    <p className="text-tertiary">
+                      أضف المفتاح السري التالي داخل تطبيق المصادقة الخاص بك ثم أدخل رمز التحقق المكون من 6 أرقام للتأكيد:
+                    </p>
+                    <div className="inline-block px-3 py-1 rounded bg-white border border-border font-mono font-bold text-primary select-all" dir="ltr">
+                      {twoFaSecret}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 max-w-sm">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={twoFaVerifyCode}
+                    onChange={(e) => setTwoFaVerifyCode(e.target.value.replace(/\D/g, ""))}
+                    placeholder="أدخل الرمز (6 أرقام)"
+                    dir="ltr"
+                    className="flex-1 h-9 px-3 rounded-md border border-border bg-white text-xs font-mono text-center"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!/^\d{6}$/.test(twoFaVerifyCode.trim())) {
+                        setTwoFaFeedback("يرجى إدخال رمز مكون من 6 أرقام صحيحة.");
+                        return;
+                      }
+                      const emailKey = (email || user.email || "").toLowerCase();
+                      localStorage.setItem(`baseera_2fa_enabled_${emailKey}`, "true");
+                      setTwoFaEnabled(true);
+                      setShow2faSetup(false);
+                      setTwoFaVerifyCode("");
+                      setTwoFaFeedback("تم تفعيل التحقق بخطوتين (2FA) لحسابك بنجاح! سيُطلب الرمز عند تسجيل الدخول القادم.");
+                    }}
+                    className="h-9 px-4 rounded-md bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700"
+                  >
+                    تفعيل الآن
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

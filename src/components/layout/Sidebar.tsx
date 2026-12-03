@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { useAuthStore } from "../../lib/api/store";
+import { useLanguage } from "../../lib/i18n/LanguageContext";
 
 interface SidebarProps {
   collapsed?: boolean;
@@ -37,47 +38,49 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const navigate = useNavigate();
   const { user, firm, logout } = useAuthStore();
+  const { t } = useLanguage();
   const [settingsOpen, setSettingsOpen] = useState(true);
 
   const navGroups = [
     {
       id: "cases_clients",
-      label: "القضايا والموكلين",
+      label: t("القضايا والموكلين", "Cases & Clients"),
       items: [
-        { to: "/firm/dashboard", label: "لوحة التحكم", icon: LayoutDashboard, end: true },
-        { to: "/firm/cases", label: "القضايا", icon: Briefcase },
-        { to: "/firm/clients", label: "الموكلين", icon: Users },
-        { to: "/firm/police-reports", label: "محاضر الشرطة", icon: ShieldAlert },
-        { to: "/firm/contracts", label: "منشئ العقود الذكية", icon: FileText, badge: "جديد" },
-        { to: "/firm/scanner", label: "الماسح الذكي", icon: Sparkles, badge: "Beta" },
+        { to: "/firm/dashboard", label: t("لوحة التحكم", "Dashboard"), icon: LayoutDashboard, end: true },
+        { to: "/firm/cases", label: t("القضايا", "Cases"), icon: Briefcase },
+        { to: "/firm/clients", label: t("الموكلين", "Clients"), icon: Users },
+        { to: "/portal", label: t("بوابة الموكلين", "Client Portal"), icon: ShieldCheck, badge: t("جديد", "New") },
+        { to: "/firm/police-reports", label: t("محاضر الشرطة", "Police Reports"), icon: ShieldAlert },
+        { to: "/firm/contracts", label: t("العقود وصحف الدعاوى", "Contracts & Lawsuits"), icon: FileText },
+        { to: "/firm/scanner", label: t("الماسح الذكي", "Smart Scanner"), icon: Sparkles, badge: "Beta" },
       ],
     },
     {
       id: "appointments",
-      label: "المواعيد والجلسات",
+      label: t("المواعيد والجلسات", "Sessions & Deadlines"),
       items: [
-        { to: "/firm/calendar", label: "التقويم", icon: Calendar },
-        { to: "/firm/sessions", label: "الجلسات", icon: Gavel },
-        { to: "/firm/deadlines", label: "المواعيد والمدد", icon: Clock },
+        { to: "/firm/calendar", label: t("التقويم", "Calendar"), icon: Calendar },
+        { to: "/firm/sessions", label: t("الجلسات", "Sessions"), icon: Gavel },
+        { to: "/firm/deadlines", label: t("المواعيد والحاسبات", "Deadlines & Calculators"), icon: Clock },
       ],
     },
     {
       id: "management",
-      label: "الإدارة",
+      label: t("الإدارة", "Management"),
       items: [
-        { to: "/firm/tasks", label: "إدارة المهام", icon: CheckSquare },
-        { to: "/firm/billing", label: "التقرير المالي", icon: CircleDollarSign },
+        { to: "/firm/tasks", label: t("إدارة المهام", "Tasks"), icon: CheckSquare },
+        { to: "/firm/billing", label: t("المالية والتحليلات", "Billing & Analytics"), icon: CircleDollarSign },
       ],
     },
     {
       id: "settings",
-      label: "الإعدادات",
+      label: t("الإعدادات", "Settings"),
       isCollapsible: true,
       items: [
-        { to: "/firm/settings", label: "إعدادات المكتب", icon: Settings, end: true },
-        { to: "/firm/settings/subscription", label: "الاشتراك", icon: CreditCard },
-        { to: "/firm/settings/audit-log", label: "سجل التدقيق", icon: FileText },
-        { to: "/profile", label: "الملف الشخصي", icon: User },
+        { to: "/firm/settings", label: t("إعدادات المكتب", "Firm Settings"), icon: Settings, end: true },
+        { to: "/firm/settings/subscription", label: t("الاشتراك", "Subscription"), icon: CreditCard },
+        { to: "/firm/settings/audit-log", label: t("سجل التدقيق", "Audit Log"), icon: FileText },
+        { to: "/profile", label: t("الملف الشخصي", "Profile & 2FA"), icon: User },
       ],
     },
   ];

@@ -36,6 +36,7 @@ export const PoliceReportsPage: React.FC = () => {
       setReports(data);
     } catch (err) {
       console.error(err);
+      setReports(appStore.getPoliceReports());
     } finally {
       setLoading(false);
     }
@@ -44,7 +45,7 @@ export const PoliceReportsPage: React.FC = () => {
   useEffect(() => {
     loadReports();
     const unsubscribe = appStore.subscribe(() => {
-      loadReports();
+      setReports([...appStore.getPoliceReports()]);
     });
     return () => unsubscribe();
   }, []);

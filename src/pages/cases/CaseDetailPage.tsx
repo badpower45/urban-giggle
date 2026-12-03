@@ -36,10 +36,16 @@ import {
   Download,
   ZoomIn,
   X,
+  Copy,
+  BookOpen,
 } from "lucide-react";
 import { logAuditEvent } from "../../lib/api/audit";
 import { canPerformAction } from "../../lib/api/quotas";
 import { useToast } from "../../components/common/Toast";
+import { CASSATION_PRINCIPLES } from "../../lib/data/cassationPrinciples";
+import { CourtPortalHelper } from "../../components/common/CourtPortalHelper";
+import { VoiceDictationButton } from "../../components/common/VoiceDictationButton";
+import { sendWhatsAppSessionNotification, getOrCreateClientPortalCode } from "../../lib/api/whatsapp";
 import { apiClient } from "../../lib/api/client";
 import { appStore } from "../../lib/api/store";
 import { Case, CourtSession, LegalDeadline, Task, PoliceReport } from "../../types";
@@ -110,6 +116,41 @@ const CASE_CONTRACT_OPTIONS = [
     badge: "شركات",
     description: "تنظيم حصص الشركاء والأرباح والإدارة واختصاص التحكيم أو المحكمة الاقتصادية.",
     category: "شركات وتجارة",
+  },
+  {
+    id: "tmpl-lawsuit-compensation",
+    title: "صحيفة افتتاح دعوى تعويض مدني (مادة ١٦٣ مدني)",
+    badge: "صحيفة دعوى",
+    description: "صحيفة دعوى تعويض مكتملة الأركان شاملة الوقائع والأسانيد والطلبات وإعلان المحضرين.",
+    category: "صحف دعاوى",
+  },
+  {
+    id: "tmpl-notice-termination",
+    title: "إنذار رسمي على يد محضر بفسخ عقد وتنفيذ التزام",
+    badge: "إنذار رسمي",
+    description: "صيغة إنذار رسمي مُعلَن على يد محضر قبل رفع دعوى الفسخ أو التعويض.",
+    category: "إنذارات وإعذارات",
+  },
+  {
+    id: "tmpl-demand-payment",
+    title: "إعذار رسمي بالوفاء بمديونية قبل رفع الدعوى (مادة ٢١٨)",
+    badge: "إعذار رسمي",
+    description: "إعذار رسمي لوضع المدين موضع المتأخر وبدء سريان الفوائد القانونية.",
+    category: "إنذارات وإعذارات",
+  },
+  {
+    id: "tmpl-appeal-petition",
+    title: "صحيفة استئناف حكم مدني / تجاري (مادة ٢٢٧ مرافعات)",
+    badge: "استئناف",
+    description: "صحيفة استئناف بأسباب القصور في التسبيب ومخالفة القانون والطلبات الختامية.",
+    category: "طعون ومذكرات",
+  },
+  {
+    id: "tmpl-defense-memo",
+    title: "مذكرة دفاع ختامية مقدمة للمحكمة",
+    badge: "مذكرة دفاع",
+    description: "مذكرة دفاع شاملة للدفوع الشكلية والموضوعية والطلبات الختامية.",
+    category: "طعون ومذكرات",
   },
 ];
 
@@ -190,6 +231,10 @@ export const CaseDetailPage: React.FC = () => {
     images: Array<{ id: string; name: string; url: string; size?: number }>;
   } | null>(null);
   const [viewingImageIdx, setViewingImageIdx] = useState(0);
+
+  // 7. Cassation Principles Search State
+  const [cassationSearch, setCassationSearch] = useState("");
+  const [cassationCategory, setCassationCategory] = useState("all");
 
   const loadCaseDocuments = () => {
     if (!id) return;
@@ -693,10 +738,50 @@ export const CaseDetailPage: React.FC = () => {
             <ImageIcon className="w-4 h-4 text-amber-600" />
             المستندات والأوراق ({caseDocuments.length})
           </TabsTrigger>
+          <TabsTrigger value="cassation" className="gap-2 text-xs font-semibold py-2 bg-indigo-500/10 text-indigo-900 border border-indigo-300/40">
+            <BookOpen className="w-4 h-4 text-indigo-600" />
+            مبادئ النقض ({CASSATION_PRINCIPLES.length})
+          </TabsTrigger>
         </TabsList>
 
         {/* TAB 1: SESSIONS */}
         <TabsContent value="sessions" className="space-y-4 pt-2">
+          <CourtPortalHelper
+            caseNumber={caseData.case_number}
+            caseYear={caseData.case_year}
+            courtName={caseData.court_name}
+            circuit={caseData.circuit}
+            onParsedRollDecision={async (parsed) => {
+              try {
+                await apiClient.createSession({
+                  case_id: caseData.id,
+                  case_title: caseData.title,
+                  case_court: caseData.court_name,
+                  case_client: caseData.client_name,
+                  session_date: parsed.sessionDate,
+                  outcome_type: "adjourned",
+                  adjournment_reason: parsed.decision,
+                  next_session_date: parsed.nextSessionDate || null,
+                });
+                if (parsed.nextSessionDate) {
+                  await apiClient.createSession({
+                    case_id: caseData.id,
+                    case_title: caseData.title,
+                    case_court: caseData.court_name,
+                    case_client: caseData.client_name,
+                    session_date: parsed.nextSessionDate,
+                    outcome_type: "adjourned",
+                    adjournment_reason: `جلسة محددة وفق قرار بوابة العدالة (${parsed.decision})`,
+                  });
+                }
+                showToast("تم اعتماد القرار وإدراجه في رول الجلسات والأجندة!", "success");
+                loadAll();
+              } catch {
+                showToast("تعذر إدراج الجلسة المستخرجة.", "error");
+              }
+            }}
+          />
+
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-base font-bold text-primary font-headline">
@@ -749,18 +834,41 @@ export const CaseDetailPage: React.FC = () => {
                       )}
                     </div>
 
-                    {session.next_session_date && (
-                      <div className="p-2.5 rounded-lg bg-slate-50 border border-border text-xs shrink-0 text-start sm:text-end">
-                        <span className="text-[10px] text-muted-foreground block">
-                          تأجلت إلى جلسة:
-                        </span>
-                        <span className="font-bold text-primary font-mono block">
-                          {formatDate(session.next_session_date)}
-                        </span>
+                      <div className="p-2.5 rounded-lg bg-slate-50 border border-border text-xs shrink-0 text-start sm:text-end space-y-1.5">
+                        {session.next_session_date && (
+                          <div>
+                            <span className="text-[10px] text-muted-foreground block">
+                              تأجلت إلى جلسة:
+                            </span>
+                            <span className="font-bold text-primary font-mono block">
+                              {formatDate(session.next_session_date)}
+                            </span>
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const clientObj = appStore.getClientById(caseData.client_id);
+                            sendWhatsAppSessionNotification({
+                              clientName: caseData.client_name,
+                              clientPhone: clientObj?.phone,
+                              caseTitle: caseData.title,
+                              caseNumber: caseData.case_number,
+                              courtName: caseData.court_name,
+                              sessionDate: session.session_date,
+                              decision: session.adjournment_reason,
+                              nextSessionDate: session.next_session_date,
+                              portalCode: clientObj ? getOrCreateClientPortalCode(clientObj.id) : undefined,
+                            });
+                          }}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-bold transition-colors"
+                        >
+                          <Send className="w-3 h-3" />
+                          <span>إبلاغ الموكل واتساب</span>
+                        </button>
                       </div>
-                    )}
-                  </div>
-                </Card>
+                    </div>
+                  </Card>
               ))}
             </div>
           ) : (
@@ -1317,6 +1425,95 @@ export const CaseDetailPage: React.FC = () => {
             </div>
           )}
         </TabsContent>
+
+        {/* TAB 8: CASSATION PRINCIPLES LIBRARY */}
+        <TabsContent value="cassation" className="space-y-4 pt-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base font-bold text-primary font-headline flex items-center gap-2">
+                <BookOpen className="w-5 h-5 text-indigo-600" />
+                <span>مكتبة مبادئ وأحكام محكمة النقض المصرية المدمجة</span>
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                ابحث واستشهد بأحكام ومبادئ محكمة النقض مباشرةً من داخل ملف القضية دون مغادرة الصفحة.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2.5 bg-slate-50 p-3 rounded-xl border border-border">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2" />
+              <Input
+                value={cassationSearch}
+                onChange={(e) => setCassationSearch(e.target.value)}
+                placeholder="ابحث بكلمة مفتاحية: شيك، إيصال أمانة، تعويض، مادة 18، صفة ومصلحة، فصل تعسفي..."
+                className="pr-9 h-9 text-xs bg-white"
+              />
+            </div>
+            <select
+              value={cassationCategory}
+              onChange={(e) => setCassationCategory(e.target.value)}
+              className="h-9 px-3 rounded-lg border border-input bg-white text-xs text-foreground"
+            >
+              <option value="all">كافة الدوائر والمواد</option>
+              <option value="procedural">مرافعات وإجراءات</option>
+              <option value="civil">مدني وعقارات</option>
+              <option value="criminal">جنائي وجنح</option>
+              <option value="commercial">تجاري وشركات</option>
+              <option value="labor">عمالي</option>
+              <option value="family">أسرة وأحوال شخصية</option>
+              <option value="execution">تنفيذ وإشكالات</option>
+            </select>
+          </div>
+
+          <div className="space-y-3">
+            {CASSATION_PRINCIPLES.filter((p) => {
+              const q = cassationSearch.trim().toLowerCase();
+              const matchSearch =
+                !q ||
+                p.title.toLowerCase().includes(q) ||
+                p.principleText.toLowerCase().includes(q) ||
+                p.keywords.some((k) => k.toLowerCase().includes(q));
+              const matchCat = cassationCategory === "all" || p.category === cassationCategory;
+              return matchSearch && matchCat;
+            }).map((p) => (
+              <Card key={p.id} className="p-4 sm:p-5 border-border space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Badge variant="outline" className="text-[10px] bg-indigo-50 text-indigo-800 border-indigo-200">
+                      {p.categoryLabel}
+                    </Badge>
+                    <span className="text-xs font-mono font-bold text-slate-600">
+                      {p.appealNumber} ({p.sessionDate})
+                    </span>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      navigator.clipboard.writeText(
+                        `${p.title}\n(${p.appealNumber} - ${p.sessionDate})\n${p.principleText}`
+                      );
+                      showToast("تم نسخ مبدأ محكمة النقض بنجاح لإدراجه بالمذكرة!", "success");
+                    }}
+                    className="h-7 text-[11px] gap-1"
+                  >
+                    <Copy className="w-3 h-3 text-indigo-600" />
+                    <span>نسخ المبدأ للمذكرة</span>
+                  </Button>
+                </div>
+
+                <h4 className="text-sm font-bold text-primary">{p.title}</h4>
+                <p className="text-xs text-slate-700 leading-relaxed bg-slate-50 p-3 rounded-lg border border-slate-200">
+                  "{p.principleText}"
+                </p>
+                <p className="text-[11px] text-indigo-800 font-medium">
+                  💡 التطبيق العملي: {p.practicalNote}
+                </p>
+              </Card>
+            ))}
+          </div>
+        </TabsContent>
       </Tabs>
 
       {/* 1. Add Session Dialog */}
@@ -1339,9 +1536,16 @@ export const CaseDetailPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-foreground mb-1">
-                منطوق القرار أو سبب التأجيل <span className="text-destructive">*</span>
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-semibold text-foreground">
+                  منطوق القرار أو سبب التأجيل <span className="text-destructive">*</span>
+                </label>
+                <VoiceDictationButton
+                  onTranscript={(text) =>
+                    setSessionReason((prev) => (prev ? `${prev} ${text}` : text))
+                  }
+                />
+              </div>
               <Input
                 value={sessionReason}
                 onChange={(e) => setSessionReason(e.target.value)}

@@ -15,12 +15,14 @@ import {
   MoreVertical,
   X,
   Sparkles,
+  FileSpreadsheet,
 } from "lucide-react";
 import { apiClient } from "../../lib/api/client";
 import { appStore } from "../../lib/api/store";
 import { Case, CaseStatus } from "../../types";
 import { CountBadge } from "../../components/common/CountBadge";
 import { EmptyState } from "../../components/common/EmptyState";
+import { ExcelImportModal } from "../../components/common/ExcelImportModal";
 import { formatDate } from "../../lib/utils";
 
 export const CasesPage: React.FC = () => {
@@ -29,10 +31,32 @@ export const CasesPage: React.FC = () => {
 
   const [cases, setCases] = useState<Case[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isImportOpen, setIsImportOpen] = useState(false);
 
   const [search, setSearch] = useState(searchParams.get("search") || "");
   const [statusFilter, setStatusFilter] = useState(searchParams.get("status") || "all");
   const [courtFilter, setCourtFilter] = useState(searchParams.get("court") || "all");
+
+  const applyFiltersFromStore = () => {
+    let list = appStore.getCases();
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      list = list.filter(
+        (c) =>
+          c.title.toLowerCase().includes(q) ||
+          c.case_number.toLowerCase().includes(q) ||
+          c.client_name.toLowerCase().includes(q) ||
+          c.opponent_name.toLowerCase().includes(q)
+      );
+    }
+    if (statusFilter && statusFilter !== "all") {
+      list = list.filter((c) => c.status === statusFilter);
+    }
+    if (courtFilter && courtFilter !== "all") {
+      list = list.filter((c) => c.court_name.includes(courtFilter));
+    }
+    setCases(list);
+  };
 
   const loadCases = async () => {
     try {
@@ -45,6 +69,7 @@ export const CasesPage: React.FC = () => {
       setCases(data);
     } catch (err) {
       console.error(err);
+      applyFiltersFromStore();
     } finally {
       setLoading(false);
     }
@@ -53,7 +78,7 @@ export const CasesPage: React.FC = () => {
   useEffect(() => {
     loadCases();
     const unsubscribe = appStore.subscribe(() => {
-      loadCases();
+      applyFiltersFromStore();
     });
     return () => unsubscribe();
   }, [statusFilter, courtFilter]);
@@ -123,6 +148,15 @@ export const CasesPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIsImportOpen(true)}
+            className="h-9 shrink-0 hidden sm:flex items-center gap-1.5 border border-emerald-200 bg-emerald-50/70 px-3 text-xs font-semibold text-emerald-800 rounded-lg hover:bg-emerald-100 transition-colors shadow-2xs"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+            <span>استيراد Excel</span>
+          </button>
+
           <button
             type="button"
             onClick={() => navigate("/firm/scanner")}
@@ -313,6 +347,13 @@ export const CasesPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      <ExcelImportModal
+        open={isImportOpen}
+        onOpenChange={setIsImportOpen}
+        entity="cases"
+        onImported={applyFiltersFromStore}
+      />
     </div>
   );
 };

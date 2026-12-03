@@ -15,7 +15,17 @@ import {
 } from '../../types';
 import { ContractInstance } from '../../types/contract';
 
-const STORAGE_KEY = 'baseera_clean_v2';
+const STORAGE_KEY_PREFIX = 'baseera_clean_v2';
+const ACTIVE_TENANT_KEY = 'baseera_active_tenant_id';
+
+function getStorageKey(firmId?: string): string {
+  if (typeof window === 'undefined') return STORAGE_KEY_PREFIX;
+  const activeId = firmId || localStorage.getItem(ACTIVE_TENANT_KEY) || '';
+  if (!activeId || activeId === '01a08460-df3a-70c0-9a46-f3497eced7c7') {
+    return STORAGE_KEY_PREFIX;
+  }
+  return `${STORAGE_KEY_PREFIX}_${activeId}`;
+}
 
 const now = new Date();
 const addDays = (d: Date, days: number) => {
@@ -197,7 +207,7 @@ class Store {
         return this.getInitialData();
       }
 
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved = localStorage.getItem(getStorageKey());
       if (saved) {
         const parsed = JSON.parse(saved);
         if (!parsed.cases) parsed.cases = [];
@@ -222,11 +232,67 @@ class Store {
   private persist(data: AppData) {
     if (typeof window !== 'undefined') {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        localStorage.setItem(getStorageKey(data.firm?.id), JSON.stringify(data));
       } catch (err) {
         console.error('Failed to save to localStorage', err);
       }
     }
+  }
+
+  public switchTenantWorkspace(firm: Firm, user: User) {
+    if (typeof window === 'undefined') return;
+    localStorage.setItem(ACTIVE_TENANT_KEY, firm.id);
+    const key = getStorageKey(firm.id);
+    const saved = localStorage.getItem(key);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        parsed.firm = { ...parsed.firm, ...firm };
+        parsed.user = { ...parsed.user, ...user };
+        if (!parsed.cases) parsed.cases = [];
+        if (!parsed.clients) parsed.clients = [];
+        if (!parsed.contracts) parsed.contracts = [];
+        if (!parsed.deadlines) parsed.deadlines = [];
+        if (!parsed.sessions) parsed.sessions = [];
+        if (!parsed.tasks) parsed.tasks = [];
+        if (!parsed.policeReports) parsed.policeReports = [];
+        if (!parsed.expenses) parsed.expenses = [];
+        if (!parsed.poas) parsed.poas = [];
+        this.data = parsed;
+        this.notify();
+        return;
+      } catch {
+        // fall through to fresh isolated workspace
+      }
+    }
+
+    this.data = {
+      ...this.getInitialData(),
+      user,
+      firm,
+      members: [
+        {
+          user_id: user.id,
+          full_name: user.full_name,
+          email: user.email,
+          avatar_url: user.avatar_url,
+          role_id: '019e413f-f4b3-7e2c-adc4-599d10397216',
+          role_name: 'مالك المكتب',
+          role_slug: 'owner',
+          joined_at: new Date().toISOString(),
+        },
+      ],
+      clients: [],
+      cases: [],
+      sessions: [],
+      deadlines: [],
+      tasks: [],
+      poas: [],
+      policeReports: [],
+      expenses: [],
+      contracts: [],
+    };
+    this.notify();
   }
 
   private getInitialData(): AppData {

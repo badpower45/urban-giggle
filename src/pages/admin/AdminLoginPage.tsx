@@ -25,8 +25,8 @@ export const AdminLoginPage: React.FC = () => {
   const { showToast } = useToast();
   const { loginSuperAdmin, settings } = usePlatformStore();
 
-  const [email, setEmail] = useState('admin@baseera.legal');
-  const [password, setPassword] = useState('superadmin2026');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -44,8 +44,9 @@ export const AdminLoginPage: React.FC = () => {
     setLoading(true);
 
     try {
-      // 1. Try Supabase Auth check first
+      // 1. Try Supabase Auth check first when reachable
       if (supabaseService.isConfigured() && supabaseService.client) {
+        supabaseService.resetCloudHealth();
         const { data, error } = await supabaseService.signIn(email.trim(), password);
         if (!error && data.user) {
           const { data: profile } = await supabaseService.client
@@ -64,7 +65,7 @@ export const AdminLoginPage: React.FC = () => {
         }
       }
 
-      // 2. Standard platform credentials check
+      // 2. Platform Master Verification
       const res = loginSuperAdmin(email, password, rememberMe);
       setLoading(false);
 
@@ -83,16 +84,10 @@ export const AdminLoginPage: React.FC = () => {
         showToast(`مرحباً بك مجدداً ${res.user?.fullName}! جاري فتح لوحة الإدارة...`, 'success');
         navigate('/super-admin');
       } else {
-        setErrorMsg('حدث خطأ أثناء التحقق من بيانات الدخول.');
+        setErrorMsg('بيانات الدخول غير صحيحة أو تعذر التحقق من صلاحيات الإدارة.');
         showToast('تعذر التحقق من صلاحيات المشرف', 'error');
       }
     }
-  };
-
-  const setCredentials = (demoEmail: string, demoPass: string) => {
-    setEmail(demoEmail);
-    setPassword(demoPass);
-    setErrorMsg('');
   };
 
   return (
@@ -236,42 +231,22 @@ export const AdminLoginPage: React.FC = () => {
               </Button>
             </form>
 
-            {/* Quick Demo Access Pills */}
-            <div className="mt-6 pt-5 border-t border-slate-800/80">
-              <p className="text-[11px] text-slate-400 mb-2 font-medium flex items-center justify-between">
-                <span>بيانات الدخول السريع للاختبار:</span>
-                <span className="text-emerald-400 font-mono text-[10px]">جاهز للاستخدام</span>
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setCredentials('admin@baseera.legal', 'superadmin2026')}
-                  className="px-2.5 py-1.5 rounded-lg bg-slate-950/80 hover:bg-slate-800 border border-slate-800 hover:border-amber-500/40 text-[10px] text-slate-300 transition-all text-start"
-                >
-                  <span className="font-bold text-amber-400 block">حساب المشرف العام</span>
-                  <span className="text-slate-500 font-mono">admin@baseera.legal</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCredentials('elezabybode375@gmail.com', 'password123')}
-                  className="px-2.5 py-1.5 rounded-lg bg-slate-950/80 hover:bg-slate-800 border border-slate-800 hover:border-amber-500/40 text-[10px] text-slate-300 transition-all text-start"
-                >
-                  <span className="font-bold text-amber-400 block">حساب المالك التنفيذي</span>
-                  <span className="text-slate-500 font-mono truncate block">elezabybode375</span>
-                </button>
+            {/* Security Guarantee (Zero Public Credentials Exposed) */}
+            <div className="mt-6 pt-5 border-t border-slate-800/60 space-y-2.5">
+              <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800/90 text-[11px] text-slate-400 flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
+                <span>دخول محمي ومقتصر على مسؤولي النظام المصرح لهم فقط. تُسجّل كافة محاولات الدخول في سجل المراقبة الأمني.</span>
               </div>
-            </div>
-
-            {/* Security Guarantee */}
-            <div className="mt-6 pt-4 border-t border-slate-800/60 flex items-center justify-between text-[11px] text-slate-500">
-              <span className="flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-                <span>اتصال مشفر 256-bit SSL</span>
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Server className="w-3.5 h-3.5 text-blue-500" />
-                <span>عزل سحابي للمكاتب</span>
-              </span>
+              <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
+                <span className="flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+                  <span>اتصال مشفر 256-bit SSL</span>
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Server className="w-3.5 h-3.5 text-blue-500" />
+                  <span>عزل سحابي للمكاتب</span>
+                </span>
+              </div>
             </div>
           </div>
 

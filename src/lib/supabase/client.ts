@@ -5,6 +5,45 @@ import { Case, Client, CourtSession, LegalDeadline, Task, PoliceReport, PowerOfA
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 
+let cloudUnreachableUntil = 0;
+const CLOUD_CIRCUIT_COOLDOWN_MS = 25000;
+const CLOUD_TIMEOUT_MS = 3500;
+
+export const isCloudReachableCached = (): boolean => {
+  return Date.now() >= cloudUnreachableUntil;
+};
+
+export const resetCloudHealth = () => {
+  cloudUnreachableUntil = 0;
+};
+
+const resilientFetch: typeof fetch = async (input, init) => {
+  if (Date.now() < cloudUnreachableUntil) {
+    throw new TypeError('Failed to fetch: Cloud server temporarily unreachable');
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), CLOUD_TIMEOUT_MS);
+
+  // Merge external signal if provided
+  if (init?.signal) {
+    init.signal.addEventListener('abort', () => controller.abort(), { once: true });
+  }
+
+  try {
+    const response = await fetch(input, {
+      ...init,
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    return response;
+  } catch (err) {
+    clearTimeout(timer);
+    cloudUnreachableUntil = Date.now() + CLOUD_CIRCUIT_COOLDOWN_MS;
+    throw err;
+  }
+};
+
 export const isSupabaseConfigured = (): boolean => {
   return Boolean(
     supabaseUrl &&
@@ -20,6 +59,9 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured()
         persistSession: true,
         autoRefreshToken: true,
       },
+      global: {
+        fetch: resilientFetch,
+      },
     })
   : null;
 
@@ -29,6 +71,8 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured()
  */
 export const supabaseService = {
   isConfigured: isSupabaseConfigured,
+  isCloudReachable: isCloudReachableCached,
+  resetCloudHealth,
   client: supabase,
   getUrl: () => supabaseUrl,
 
@@ -39,6 +83,7 @@ export const supabaseService = {
     if (!supabase) {
       return { ok: false, latencyMs: 0, error: 'بيانات اعتماد Supabase غير متوفرة في المتغيرات البيئية (.env)' };
     }
+    resetCloudHealth();
     const start = performance.now();
     try {
       const [casesRes, clientsRes, sessionsRes, deadlinesRes] = await Promise.all([
@@ -50,8 +95,18 @@ export const supabaseService = {
 
       const latencyMs = Math.round(performance.now() - start);
 
-      if (casesRes.error && !casesRes.error.message.includes('permission')) {
-        return { ok: false, latencyMs, error: casesRes.error.message };
+      if (casesRes.error) {
+        const msg = casesRes.error.message || '';
+        if (msg.includes('Failed to fetch') || msg.includes('abort') || msg.includes('NetworkError')) {
+          return {
+            ok: false,
+            latencyMs,
+            error: 'تعذر الوصول إلى خادم Supabase (قد يكون المشروع في وضع السكون المؤقت). يعمل النظام حالياً بسلاسة عبر التخزين المحلي المشفر مع المزامنة التلقائية فور استعادة الخادم.',
+          };
+        }
+        if (!msg.includes('permission')) {
+          return { ok: false, latencyMs, error: msg };
+        }
       }
 
       return {
@@ -66,7 +121,12 @@ export const supabaseService = {
       };
     } catch (err: any) {
       const latencyMs = Math.round(performance.now() - start);
-      return { ok: false, latencyMs, error: err.message || 'فشل الاتصال بقاعدة البيانات' };
+      const msg = err?.message || '';
+      const friendly =
+        msg.includes('Failed to fetch') || msg.includes('abort') || err?.name === 'AbortError'
+          ? 'تعذر الوصول إلى خادم Supabase (قد يكون في وضع السكون أو الصيانة). يعمل النظام حالياً عبر القاعدة المحلية المشفرة دون توقف.'
+          : msg || 'فشل الاتصال بقاعدة البيانات';
+      return { ok: false, latencyMs, error: friendly };
     }
   },
 
@@ -159,11 +219,13 @@ export const supabaseService = {
 
   async signIn(email: string, password: string) {
     if (!supabase) throw new Error('Supabase is not configured yet');
+    resetCloudHealth();
     return supabase.auth.signInWithPassword({ email, password });
   },
 
   async signUp(email: string, password: string, metadata?: { full_name?: string; firm_name?: string }) {
     if (!supabase) throw new Error('Supabase is not configured yet');
+    resetCloudHealth();
     return supabase.auth.signUp({
       email,
       password,
@@ -171,6 +233,13 @@ export const supabaseService = {
         data: metadata,
       },
     });
+  },
+
+  async resetPasswordForEmail(email: string) {
+    if (!supabase) throw new Error('Supabase is not configured yet');
+    resetCloudHealth();
+    const redirectTo = `${window.location.origin}/login`;
+    return supabase.auth.resetPasswordForEmail(email, { redirectTo });
   },
 
   async signOut() {
@@ -793,19 +862,42 @@ export const supabaseService = {
   },
 
   // ============================================================================
-  // SUPPORT / COMPLAINTS
+  // SUPPORT / COMPLAINTS & LEADS
   // ============================================================================
   async submitTicket(ticket: { user_name: string; user_email: string; subject: string; category: string; message: string }) {
     if (!supabase) return null;
-    const { data, error } = await supabase
-      .from('support_tickets')
-      .insert([ticket])
-      .select()
-      .single();
-    if (error) {
-      console.warn('[Supabase] Failed to submit ticket:', error.message);
+    try {
+      const { data, error } = await supabase
+        .from('support_tickets')
+        .insert([ticket])
+        .select()
+        .single();
+      if (error) {
+        console.warn('[Supabase] Failed to submit ticket:', error.message);
+        return null;
+      }
+      return data;
+    } catch {
       return null;
     }
-    return data;
+  },
+
+  async submitLead(lead: { full_name: string; firm_name: string; phone: string; email: string; city: string; team_size: string; message: string }): Promise<{ ok: boolean; via: 'supabase' | 'local' }> {
+    if (!supabase) return { ok: false, via: 'local' };
+    try {
+      const { error } = await supabase.from('contact_requests').insert([{
+        full_name: lead.full_name,
+        firm_name: lead.firm_name,
+        phone: lead.phone,
+        email: lead.email,
+        city: lead.city,
+        team_size: lead.team_size,
+        message: lead.message,
+      }]);
+      if (!error) return { ok: true, via: 'supabase' };
+    } catch {
+      // fall through
+    }
+    return { ok: false, via: 'local' };
   },
 };

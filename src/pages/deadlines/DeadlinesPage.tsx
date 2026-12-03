@@ -35,6 +35,7 @@ import {
   EGYPTIAN_LEGAL_PROCEDURE_RULES,
   calculateStatutoryDeadline,
 } from "../../lib/data/egyptianLegalWorkflows";
+import { EgyptianCalculatorsPanel } from "../../components/common/EgyptianCalculatorsPanel";
 
 export const DeadlinesPage: React.FC = () => {
   const [deadlines, setDeadlines] = useState<LegalDeadline[]>([]);
@@ -53,6 +54,8 @@ export const DeadlinesPage: React.FC = () => {
   const [description, setDescription] = useState("");
   const [statutoryCitation, setStatutoryCitation] = useState(EGYPTIAN_LEGAL_PROCEDURE_RULES[0].legalArticle);
   const [holidayExtended, setHolidayExtended] = useState(false);
+  const [holidayReasonsText, setHolidayReasonsText] = useState("");
+  const [showCalculators, setShowCalculators] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const loadData = async () => {
@@ -94,6 +97,9 @@ export const DeadlinesPage: React.FC = () => {
       const calc = calculateStatutoryDeadline(judgmentDate, rule.days);
       setCalculatedDate(calc.targetDate);
       setHolidayExtended(calc.wasExtended);
+      setHolidayReasonsText(
+        calc.holidayReasons?.map((h) => `${h.name} (${h.date})`).join(" ثم ") || "عطلة رسمية"
+      );
     }
   }, [selectedRuleId, judgmentDate]);
 
@@ -197,6 +203,14 @@ export const DeadlinesPage: React.FC = () => {
           </Link>
           <button
             type="button"
+            onClick={() => setShowCalculators((prev) => !prev)}
+            className="flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border bg-white text-xs font-semibold text-primary hover:bg-neutral transition-colors shadow-2xs"
+          >
+            <Scale className="w-3.5 h-3.5 text-amber-600" />
+            <span>{showCalculators ? "إخفاء الحاسبات" : "حاسبات الرسوم والفوائد والتنفيذ"}</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setIsOpen(true)}
             className="flex items-center gap-2 h-9 px-3.5 rounded-lg bg-secondary text-white text-xs font-semibold hover:bg-secondary/90 transition-colors shadow-2xs"
           >
@@ -205,6 +219,12 @@ export const DeadlinesPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {showCalculators && (
+        <div className="animate-in fade-in duration-200">
+          <EgyptianCalculatorsPanel variant="light" />
+        </div>
+      )}
 
       {/* Filter Tabs */}
       <div className="flex gap-1.5 flex-wrap">
@@ -408,7 +428,7 @@ export const DeadlinesPage: React.FC = () => {
 
             {holidayExtended && (
               <p className="text-[11px] text-amber-800 bg-amber-50 p-2 rounded-md border border-amber-200">
-                ⚠️ <strong>تطبيق المادة 18 مرافعات:</strong> صادف نهاية الميعاد عطلة رسمية (جمعة/سبت)، فامتد الأجل تلقائياً إلى أول يوم عمل (الأحد).
+                ⚠️ <strong>تطبيق المادة 18 مرافعات:</strong> صادف نهاية الميعاد ({holidayReasonsText})، فامتد الأجل تلقائياً إلى أول يوم عمل تالٍ.
               </p>
             )}
 

@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { apiClient } from "../../lib/api/client";
+import { appStore } from "../../lib/api/store";
 import { BillingReport } from "../../types";
 import { CountBadge } from "../../components/common/CountBadge";
 import { formatCurrency } from "../../lib/utils";
@@ -273,6 +274,91 @@ export const BillingReportPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Office Performance Analytics (تحليلات أداء المكتب) */}
+      {(() => {
+        const allCases = appStore.getCases();
+        const allTasks = appStore.getTasks();
+        const byType = allCases.reduce<Record<string, { count: number; fees: number; paid: number }>>(
+          (acc, c) => {
+            const key = c.case_type_name || "أخرى";
+            if (!acc[key]) acc[key] = { count: 0, fees: 0, paid: 0 };
+            acc[key].count += 1;
+            acc[key].fees += c.total_fees || 0;
+            acc[key].paid += c.total_paid || 0;
+            return acc;
+          },
+          {}
+        );
+        const typeEntries = Object.entries(byType).sort((a, b) => b[1].fees - a[1].fees);
+        const collectionRate =
+          report && report.total_fees > 0
+            ? Math.round((report.total_paid / report.total_fees) * 100)
+            : 0;
+        const completedTasks = allTasks.filter((t) => t.status === "completed").length;
+        const taskCompletionRate =
+          allTasks.length > 0 ? Math.round((completedTasks / allTasks.length) * 100) : 0;
+
+        return (
+          <div className="rounded-xl border border-border bg-white p-5 shadow-xs space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-border">
+              <div className="flex items-center gap-2">
+                <TrendingUp className="w-5 h-5 text-secondary" />
+                <div>
+                  <h2 className="font-headline font-bold text-base text-primary">
+                    تحليلات أداء المكتب وربحية أنواع القضايا
+                  </h2>
+                  <p className="text-xs text-tertiary">
+                    مؤشرات التحصيل الفعلي، توزيع الإيرادات حسب نوع الدعوى، وكفاءة إنجاز التكليفات
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3 text-xs">
+                <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
+                  نسبة التحصيل: {collectionRate}%
+                </span>
+                <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200 font-bold">
+                  إنجاز المهام: {taskCompletionRate}%
+                </span>
+              </div>
+            </div>
+
+            {typeEntries.length === 0 ? (
+              <p className="text-xs text-tertiary text-center py-6">
+                ستظهر الرسوم البيانية وتحليلات الربحية تلقائياً بمجرد إضافة قضايا للمكتب.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {typeEntries.map(([typeName, info]) => {
+                  const pct = info.fees > 0 ? Math.round((info.paid / info.fees) * 100) : 0;
+                  return (
+                    <div key={typeName} className="p-3.5 rounded-xl bg-slate-50 border border-border space-y-2 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-primary">
+                          {typeName} ({info.count} {info.count === 1 ? "قضية" : "قضايا"})
+                        </span>
+                        <span className="font-mono font-bold text-emerald-700">
+                          {formatCurrency(info.paid)} / {formatCurrency(info.fees)}
+                        </span>
+                      </div>
+                      <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                        <div
+                          className="h-full bg-primary rounded-full transition-all duration-500"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <div className="flex justify-between text-[11px] text-tertiary">
+                        <span>معدل التحصيل في هذا التصنيف: {pct}%</span>
+                        <span>المتبقي: {formatCurrency(Math.max(0, info.fees - info.paid))}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })()}
     </div>
   );
 };

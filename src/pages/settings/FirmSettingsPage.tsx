@@ -31,8 +31,8 @@ export const FirmSettingsPage: React.FC = () => {
 
   // Firm Edit State
   const [firmName, setFirmName] = useState("");
-  const [firmPhone, setFirmPhone] = useState("01012345678");
-  const [firmAddress, setFirmAddress] = useState("مدينة نصر، القاهرة");
+  const [firmPhone, setFirmPhone] = useState("");
+  const [firmAddress, setFirmAddress] = useState("القاهرة، مصر");
 
   // Database Tab State
   const [testingDb, setTestingDb] = useState(false);

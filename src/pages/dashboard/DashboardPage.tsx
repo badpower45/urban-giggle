@@ -398,6 +398,57 @@ export const DashboardPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Egyptian Legislative Monitor Widget (الرصد التشريعي والتنبيهات القانونية) */}
+      <div className="rounded-xl border border-indigo-200 bg-gradient-to-l from-indigo-50/50 via-white to-white p-4 sm:p-5 shadow-xs space-y-3">
+        <div className="flex items-center justify-between gap-2 pb-2 border-b border-indigo-100">
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">
+              📜
+            </div>
+            <div>
+              <h2 className="font-headline text-primary text-sm font-bold">
+                الرصد التشريعي وتنبيهات القوانين المصرية
+              </h2>
+              <p className="text-[11px] text-tertiary">
+                تنبيهات دورية بالتعديلات التشريعية المؤثرة على المواعيد والإجراءات
+              </p>
+            </div>
+          </div>
+          <Link
+            to="/firm/deadlines"
+            className="text-xs font-semibold text-indigo-700 hover:underline shrink-0"
+          >
+            فتح الحاسبات الإجرائية &larr;
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div className="p-3 rounded-lg bg-white border border-indigo-100 space-y-1">
+            <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">
+              تعديل إجرائي هام • ١ أكتوبر ٢٠٢٧
+            </span>
+            <p className="font-bold text-primary">
+              تأجيل بدء العمل بقانون الإجراءات الجنائية الجديد رقم ١٧٤ لسنة ٢٠٢٥
+            </p>
+            <p className="text-[11px] text-tertiary leading-relaxed">
+              وفقاً للقانون رقم ١٦٠ لسنة ٢٠٢٦، يستمر العمل بأحكام ومدد قانون الإجراءات الجنائية الحالي (بما فيها ميعاد استئناف الجنح ١٠ أيام — م. ٤٠٦) حتى ١ أكتوبر ٢٠٢٧.
+            </p>
+          </div>
+
+          <div className="p-3 rounded-lg bg-white border border-indigo-100 space-y-1">
+            <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
+              الامتثال الرقمي وبوابة الموكلين
+            </span>
+            <p className="font-bold text-primary">
+              دعم الإيصال الإلكتروني والدفع الرقمي (InstaPay)
+            </p>
+            <p className="text-[11px] text-tertiary leading-relaxed">
+              يمكن لعملاء المكتب متابعة ملفاتهم وسداد الأتعاب عبر بوابة الموكلين برقم كود خاص مع إصدار فاتورة إلكترونية مرقمة فورية.
+            </p>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };

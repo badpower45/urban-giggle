@@ -28,11 +28,13 @@ import { DocumentScannerPage } from "./pages/scanner/DocumentScannerPage";
 import { ContractBuilderPage } from "./pages/contracts/ContractBuilderPage";
 import { LoginPage } from "./pages/auth/LoginPage";
 import { LandingPage } from "./pages/landing/LandingPage";
+import { ClientPortalPage } from "./pages/portal/ClientPortalPage";
 import { SuperAdminDashboardPage } from "./pages/admin/SuperAdminDashboardPage";
 import { AdminLoginPage } from "./pages/admin/AdminLoginPage";
 import { SuperAdminRoute } from "./components/admin/SuperAdminRoute";
 import { ToastProvider } from "./components/common/Toast";
 import { OfflineProvider } from "./lib/offline";
+import { LanguageProvider } from "./lib/i18n/LanguageContext";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -60,8 +62,9 @@ export const App: React.FC = () => {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ToastProvider>
-        <OfflineProvider>
+      <LanguageProvider>
+        <ToastProvider>
+          <OfflineProvider>
           <BrowserRouter>
           <Routes>
             {/* Landing Page */}
@@ -69,9 +72,11 @@ export const App: React.FC = () => {
             <Route path="/landing" element={<LandingPage />} />
             <Route path="/app" element={<Navigate to="/firm/dashboard" replace />} />
 
-            {/* Public Auth */}
+            {/* Public Auth & Client Portal */}
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<LoginPage />} />
+            <Route path="/portal" element={<ClientPortalPage />} />
+            <Route path="/portal/:code" element={<ClientPortalPage />} />
 
             {/* Super Admin Auth & Platform Control */}
             <Route path="/admin/login" element={<AdminLoginPage />} />
@@ -132,6 +137,7 @@ export const App: React.FC = () => {
       </BrowserRouter>
       </OfflineProvider>
     </ToastProvider>
+      </LanguageProvider>
   </QueryClientProvider>
 );
 };

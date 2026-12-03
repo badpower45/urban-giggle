@@ -10,9 +10,13 @@ import {
   MapPin,
   ArrowLeft,
   X,
+  Send,
 } from "lucide-react";
 import { apiClient } from "../../lib/api/client";
 import { appStore } from "../../lib/api/store";
+import { sendWhatsAppSessionNotification, getOrCreateClientPortalCode } from "../../lib/api/whatsapp";
+import { VoiceDictationButton } from "../../components/common/VoiceDictationButton";
+import { useToast } from "../../components/common/Toast";
 import { CourtSession, Case } from "../../types";
 import { CountBadge } from "../../components/common/CountBadge";
 import { EmptyState } from "../../components/common/EmptyState";
@@ -27,6 +31,7 @@ import { formatDate, getDaysRemaining } from "../../lib/utils";
 import { PrintSessionsRollModal } from "../../components/common/PrintSessionsRollModal";
 
 export const SessionsPage: React.FC = () => {
+  const { showToast } = useToast();
   const [sessions, setSessions] = useState<CourtSession[]>([]);
   const [cases, setCases] = useState<Case[]>([]);
   const [filter, setFilter] = useState<"upcoming" | "past" | "all">("upcoming");
@@ -40,7 +45,24 @@ export const SessionsPage: React.FC = () => {
   const [decisionReason, setDecisionReason] = useState("");
   const [nextDate, setNextDate] = useState("");
   const [notes, setNotes] = useState("");
+  const [notifyClientWhatsApp, setNotifyClientWhatsApp] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+
+  const syncSessionsFromStore = () => {
+    const today = new Date().toISOString().split("T")[0];
+    let list = appStore.getSessions();
+    if (filter === "upcoming") {
+      list = list.filter((s) => s.session_date >= today);
+    } else if (filter === "past") {
+      list = list.filter((s) => s.session_date < today);
+    }
+    setSessions([...list].sort((a, b) => a.session_date.localeCompare(b.session_date)));
+    const allCases = appStore.getCases();
+    setCases(allCases);
+    if (allCases.length > 0 && !selectedCaseId) {
+      setSelectedCaseId(allCases[0].id);
+    }
+  };
 
   const loadData = async () => {
     try {
@@ -55,6 +77,7 @@ export const SessionsPage: React.FC = () => {
       }
     } catch (err) {
       console.error(err);
+      syncSessionsFromStore();
     } finally {
       setLoading(false);
     }
@@ -63,7 +86,7 @@ export const SessionsPage: React.FC = () => {
   useEffect(() => {
     loadData();
     const unsubscribe = appStore.subscribe(() => {
-      loadData();
+      syncSessionsFromStore();
     });
     return () => unsubscribe();
   }, [filter]);
@@ -107,6 +130,22 @@ export const SessionsPage: React.FC = () => {
       setNextDate("");
       setNotes("");
       await loadData();
+
+      if (notifyClientWhatsApp && matchedCase) {
+        const client = appStore.getClientById(matchedCase.client_id);
+        sendWhatsAppSessionNotification({
+          clientName: matchedCase.client_name,
+          clientPhone: client?.phone,
+          caseTitle: matchedCase.title,
+          caseNumber: matchedCase.case_number,
+          courtName: matchedCase.court_name,
+          sessionDate,
+          decision: decisionReason || "جلسة مرافعة",
+          nextSessionDate: nextDate || null,
+          portalCode: client ? getOrCreateClientPortalCode(client.id) : undefined,
+        });
+      }
+      showToast("تم تسجيل قرار الجلسة بنجاح في رول القضايا والأجندة.", "success");
     } catch (err) {
       console.error(err);
     } finally {
@@ -253,12 +292,40 @@ export const SessionsPage: React.FC = () => {
                   )}
                 </div>
 
-                {session.next_session_date && (
-                  <div className="pt-2 border-t border-border/40 flex items-center justify-between text-xs text-tertiary">
-                    <span className="flex items-center gap-1.5 font-medium text-secondary">
-                      <Calendar className="w-3.5 h-3.5" />
-                      الجلسة القادمة المقررة: {formatDate(session.next_session_date)}
-                    </span>
+                <div className="pt-2 border-t border-border/40 flex flex-wrap items-center justify-between gap-2 text-xs text-tertiary">
+                  <div className="flex items-center gap-3">
+                    {session.next_session_date ? (
+                      <span className="flex items-center gap-1.5 font-medium text-secondary">
+                        <Calendar className="w-3.5 h-3.5" />
+                        الجلسة القادمة المقررة: {formatDate(session.next_session_date)}
+                      </span>
+                    ) : (
+                      <span>حالة الجلسة: مسجلة بالرول</span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const matchedCase = cases.find((c) => c.id === session.case_id);
+                        const client = matchedCase ? appStore.getClientById(matchedCase.client_id) : undefined;
+                        sendWhatsAppSessionNotification({
+                          clientName: session.case_client || matchedCase?.client_name || "الموكل",
+                          clientPhone: client?.phone,
+                          caseTitle: session.case_title || matchedCase?.title || "القضية",
+                          caseNumber: matchedCase?.case_number,
+                          courtName: session.case_court || matchedCase?.court_name,
+                          sessionDate: session.session_date,
+                          decision: session.adjournment_reason,
+                          nextSessionDate: session.next_session_date,
+                          portalCode: client ? getOrCreateClientPortalCode(client.id) : undefined,
+                        });
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold transition-colors"
+                    >
+                      <Send className="w-3 h-3" />
+                      <span>إشعار الموكل واتساب</span>
+                    </button>
                     <Link
                       to={`/firm/cases/${session.case_id}`}
                       className="text-secondary hover:underline flex items-center gap-1"
@@ -266,7 +333,7 @@ export const SessionsPage: React.FC = () => {
                       ملف القضية <ArrowLeft className="w-3 h-3" />
                     </Link>
                   </div>
-                )}
+                </div>
               </div>
             );
           })}
@@ -329,9 +396,16 @@ export const SessionsPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-primary block mb-1">
-                قرار الجلسة أو سبب التأجيل
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs font-semibold text-primary">
+                  قرار الجلسة أو سبب التأجيل
+                </label>
+                <VoiceDictationButton
+                  onTranscript={(text) =>
+                    setDecisionReason((prev) => (prev ? `${prev} ${text}` : text))
+                  }
+                />
+              </div>
               <input
                 type="text"
                 placeholder="مثال: حجزت للحكم، التأجيل للاطلاع والمذكرات..."
@@ -351,6 +425,16 @@ export const SessionsPage: React.FC = () => {
                 className="w-full p-2.5 rounded-md border border-border bg-white text-xs text-primary focus:outline-none focus:border-primary"
               />
             </div>
+
+            <label className="flex items-center gap-2 p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 cursor-pointer text-xs text-emerald-900">
+              <input
+                type="checkbox"
+                checked={notifyClientWhatsApp}
+                onChange={(e) => setNotifyClientWhatsApp(e.target.checked)}
+                className="rounded border-emerald-400 text-emerald-600"
+              />
+              <span className="font-semibold">إشعار الموكل تلقائياً بالقرار والموعد عبر واتساب فور الحفظ</span>
+            </label>
 
             <DialogFooter className="gap-2 sm:gap-0 pt-2">
               <button

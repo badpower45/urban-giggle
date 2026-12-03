@@ -136,3 +136,4 @@ export const clearAuditLogs = (): void => {
   localStorage.removeItem(AUDIT_STORAGE_KEY);
   window.dispatchEvent(new CustomEvent('audit-log-updated'));
 };
+

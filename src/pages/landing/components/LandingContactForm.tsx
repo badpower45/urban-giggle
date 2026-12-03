@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { usePlatformStore } from '../../../lib/platformStore';
+import { supabaseService } from '../../../lib/supabase/client';
 import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
 import { Label } from '../../../components/ui/label';
 import { Textarea } from '../../../components/ui/textarea';
 import { useToast } from '../../../components/common/Toast';
-import { Send, CheckCircle2, Phone, MessageSquare, Sparkles } from 'lucide-react';
+import { Send, CheckCircle2, Sparkles, Mail, AlertTriangle } from 'lucide-react';
 
 export const LandingContactForm: React.FC = () => {
   const { addLead, settings } = usePlatformStore();
@@ -19,12 +20,15 @@ export const LandingContactForm: React.FC = () => {
   const [teamSize, setTeamSize] = useState('2-5');
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [deliveryChannel, setDeliveryChannel] = useState<'cloud' | 'email' | 'local'>('local');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName.trim() || !phone.trim()) return;
 
-    addLead({
+    setSubmitting(true);
+    const leadPayload = {
       full_name: fullName.trim(),
       firm_name: firmName.trim() || 'مكتب محاماة خاص',
       phone: phone.trim(),
@@ -32,39 +36,98 @@ export const LandingContactForm: React.FC = () => {
       city,
       team_size: teamSize,
       message: message.trim() || 'طلب تواصل وتجربة النظام مجاناً لمدة 14 يوماً.',
-    });
+    };
 
+    // Save locally in platform dashboard store
+    addLead(leadPayload);
+
+    let channel: 'cloud' | 'email' | 'local' = 'local';
+
+    // 1. Try Supabase Cloud contact_requests table
+    const supaRes = await supabaseService.submitLead(leadPayload);
+    if (supaRes.ok) {
+      channel = 'cloud';
+    } else {
+      // 2. Try FormSubmit / configured webhook endpoint so real visitor leads reach the team's inbox
+      try {
+        const targetWebhook =
+          import.meta.env.VITE_LEADS_WEBHOOK_URL ||
+          `https://formsubmit.co/ajax/${encodeURIComponent(settings.supportEmail || 'support@baseera.legal')}`;
+
+        const res = await fetch(targetWebhook, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            _subject: `طلب نسخة تجريبية جديدة في بصيرة - ${leadPayload.firm_name}`,
+            name: leadPayload.full_name,
+            firm: leadPayload.firm_name,
+            phone: leadPayload.phone,
+            email: leadPayload.email,
+            city: leadPayload.city,
+            team_size: leadPayload.team_size,
+            message: leadPayload.message,
+          }),
+          signal: AbortSignal.timeout(4500),
+        });
+
+        if (res.ok) {
+          channel = 'email';
+        }
+      } catch (err) {
+        console.warn('[LandingContactForm] Remote dispatch notice:', err);
+      }
+    }
+
+    setDeliveryChannel(channel);
+    setSubmitting(false);
     setSubmitted(true);
-    showToast('تم إرسال طلبك بنجاح للإدارة، سنتواصل معك خلال دقائق!', 'success');
+    if (channel !== 'local') {
+      showToast('تم إرسال طلبك بنجاح إلى فريق المبيعات والدعم عبر الخادم!', 'success');
+    } else {
+      showToast('تم حفظ بيانات طلبك؛ يرجى تأكيد الإرسال عبر واتساب أو البريد لضمان الاستجابة الفورية.', 'info');
+    }
   };
 
   if (submitted) {
+    const prefilledMsg = encodeURIComponent(
+      `مرحباً فريق بصيرة، أود طلب نسخة تجريبية للمكتب:\n` +
+      `الاسم: ${fullName}\nالمكتب: ${firmName || 'خاص'}\nالهاتف: ${phone}\nالمحافظة: ${city}\nحجم الفريق: ${teamSize}`
+    );
+
     return (
       <div className="bg-emerald-50 border border-emerald-200 rounded-3xl p-8 sm:p-12 text-center max-w-xl mx-auto space-y-4 animate-in fade-in-50 duration-300">
         <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
-          <CheckCircle2 className="w-8 h-8" />
+          {deliveryChannel === 'local' ? <AlertTriangle className="w-8 h-8 text-amber-600" /> : <CheckCircle2 className="w-8 h-8" />}
         </div>
         <h3 className="text-xl font-bold text-emerald-950 font-headline">
-          تم استلام طلبك بنجاح أستاذ {fullName}!
+          {deliveryChannel === 'local'
+            ? `تم تسجيل بياناتك أستاذ ${fullName} — يرجى تأكيد الإرسال المباشر`
+            : `تم استلام وإرسال طلبك بنجاح أستاذ ${fullName}!`}
         </h3>
         <p className="text-xs sm:text-sm text-emerald-800 leading-relaxed max-w-md mx-auto">
-          فريق الاستشارات القانونية والإدارة العليا في {settings.systemName} سيقوم بالتواصل معك هاتفياً أو عبر واتساب على الرقم ({phone}) لمساعدتك في تفعيل حسابك وحجز موعد الديمو.
+          {deliveryChannel === 'cloud'
+            ? `تم رفع طلبك مباشرةً إلى قاعدة بيانات الإدارة العليا في ${settings.systemName} وسنتواصل معك على الرقم (${phone}).`
+            : deliveryChannel === 'email'
+            ? `تم إرسال تفاصيل طلبك عبر البريد الإلكتروني إلى فريق ${settings.systemName} وسنتواصل معك على (${phone}).`
+            : `نظراً لتوقف الاتصال بالخادم السحابي مؤقتاً، تم حفظ طلبك محلياً فقط. اضغط على أحد الأزرار بالأسفل لإرسال طلبك مباشرةً لفريقنا عبر البريد الإلكتروني أو واتساب:`}
         </p>
 
         <div className="pt-4 flex flex-wrap items-center justify-center gap-3">
-          <Button
-            type="button"
-            onClick={() => setSubmitted(false)}
-            variant="outline"
-            className="text-xs h-9 border-emerald-300 text-emerald-900"
+          <a
+            href={`mailto:${settings.supportEmail || 'support@baseera.legal'}?subject=${encodeURIComponent(
+              `طلب تجربة نظام بصيرة - ${firmName || fullName}`
+            )}&body=${prefilledMsg}`}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-bold transition-colors"
           >
-            إرسال استفسار آخر
-          </Button>
+            <Mail className="w-3.5 h-3.5" />
+            <span>إرسال عبر البريد الإلكتروني</span>
+          </a>
 
           <a
-            href={`https://wa.me/${settings.whatsappNumber}?text=${encodeURIComponent(
-              `مرحباً، أرسلت طلباً لتجربة نظام ${settings.systemName} باسم ${fullName}.`
-            )}`}
+            href={`https://wa.me/${settings.whatsappNumber}?text=${prefilledMsg}`}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors"
@@ -72,6 +135,15 @@ export const LandingContactForm: React.FC = () => {
             <span>متابعة فورية عبر واتساب</span>
             <Send className="w-3.5 h-3.5" />
           </a>
+
+          <Button
+            type="button"
+            onClick={() => setSubmitted(false)}
+            variant="outline"
+            className="text-xs h-9 border-emerald-300 text-emerald-900"
+          >
+            تعديل أو إرسال طلب آخر
+          </Button>
         </div>
       </div>
     );
@@ -215,10 +287,11 @@ export const LandingContactForm: React.FC = () => {
       <div className="pt-3">
         <Button
           type="submit"
-          className="w-full bg-primary hover:bg-primary-hover text-white font-bold text-sm h-12 gap-2 rounded-xl shadow-md transition-all"
+          disabled={submitting}
+          className="w-full bg-primary hover:bg-primary-hover text-white font-bold text-sm h-12 gap-2 rounded-xl shadow-md transition-all disabled:opacity-60"
         >
           <Send className="w-4 h-4" />
-          <span>إرسال طلب التواصل وحجز الديمو</span>
+          <span>{submitting ? 'جارٍ إرسال الطلب...' : 'إرسال طلب التواصل وحجز الديمو'}</span>
         </Button>
       </div>
 
