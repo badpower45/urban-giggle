@@ -119,7 +119,7 @@ export const AppLayout: React.FC = () => {
         </main>
 
         {/* Authentic Mobile Bottom Navigation */}
-        <nav className="md:hidden flex border-t border-border bg-white/95 backdrop-blur-md shrink-0 fixed bottom-0 left-0 right-0 z-40 shadow-lg pb-safe">
+        <nav className="md:hidden flex border-t border-border bg-white shrink-0 fixed bottom-0 left-0 right-0 z-40 shadow-lg pb-safe">
           {mobileBottomTabs.map((item) => {
             const Icon = item.icon;
             const isActive =

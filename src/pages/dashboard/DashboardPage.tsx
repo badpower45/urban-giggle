@@ -19,31 +19,60 @@ import {
 } from "lucide-react";
 import { apiClient } from "../../lib/api/client";
 import { DashboardData } from "../../types";
-import { useAuthStore } from "../../lib/api/store";
+import { useAuthStore, appStore } from "../../lib/api/store";
 import { CountBadge } from "../../components/common/CountBadge";
 import { formatCurrency, formatDate, getDaysRemaining, getDeadlineUrgencyLabel } from "../../lib/utils";
 import { openBaseeraTour } from "../../components/common/OnboardingTour";
 
+function buildInstantDashboardSnapshot(): DashboardData {
+  const cases = appStore.getCases();
+  const clients = appStore.getClients();
+  const sessions = appStore.getSessions();
+  const deadlines = appStore.getDeadlines();
+  const tasks = appStore.getTasks();
+
+  return {
+    owner_stats: {
+      active_cases: cases.filter((c) => c.status === "active").length,
+      new_clients_month: clients.length,
+      revenue_month: cases.reduce((acc, c) => acc + (c.total_paid || 0), 0),
+      pending_revenue: cases.reduce((acc, c) => acc + Math.max(0, (c.total_fees || 0) - (c.total_paid || 0)), 0),
+      revenue_prev_month: 0,
+      new_clients_prev_month: 0,
+    },
+    upcoming_sessions: sessions.slice(0, 4),
+    critical_deadlines: deadlines.slice(0, 4),
+    task_summary: {
+      pending: tasks.filter((t) => t.status === "pending").length,
+      in_progress: tasks.filter((t) => t.status === "in_progress").length,
+      overdue: tasks.filter((t) => t.status !== "completed" && t.due_date && new Date(t.due_date) < new Date()).length,
+    },
+    recent_tasks: tasks.slice(0, 4),
+    active_cases: cases.slice(0, 5),
+  };
+}
+
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
   const { user, firm } = useAuthStore();
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<DashboardData>(() => buildInstantDashboardSnapshot());
+  const [loading] = useState(false);
 
   const loadData = async () => {
     try {
-      setLoading(true);
       const res = await apiClient.getDashboard();
       setData(res);
     } catch (err) {
       console.error(err);
-    } finally {
-      setLoading(false);
     }
   };
 
   useEffect(() => {
     loadData();
+    const unsub = appStore.subscribe(() => {
+      setData(buildInstantDashboardSnapshot());
+    });
+    return () => unsub();
   }, []);
 
   const todayStr = new Intl.DateTimeFormat("ar-EG", {

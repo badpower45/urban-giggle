@@ -29,8 +29,8 @@ export const CasesPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [cases, setCases] = useState<Case[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [cases, setCases] = useState<Case[]>(() => appStore.getCases());
+  const [loading, setLoading] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
 
   const [search, setSearch] = useState(searchParams.get("search") || "");
@@ -60,7 +60,6 @@ export const CasesPage: React.FC = () => {
 
   const loadCases = async () => {
     try {
-      setLoading(true);
       const data = await apiClient.getCases({
         search: search.trim() || undefined,
         status: statusFilter,

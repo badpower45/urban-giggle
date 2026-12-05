@@ -48,25 +48,26 @@ export const OfflineProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   }, []);
 
-  // Initialize DB and start Sync Engine once on mount
+  // Initialize DB and start Sync Engine deferred after initial paint
   useEffect(() => {
     let unsubscribe: (() => void) | null = null;
+    let cancelled = false;
 
-    const bootstrap = async () => {
+    const timer = setTimeout(async () => {
+      if (cancelled) return;
       await localDb.init();
       await refreshLocalData();
       await syncEngine.start();
 
       unsubscribe = syncEngine.subscribe((stats) => {
         setEngineStats(stats);
-        // If sync just completed, refresh local records
         refreshLocalData();
       });
-    };
-
-    bootstrap();
+    }, 350);
 
     return () => {
+      cancelled = true;
+      clearTimeout(timer);
       if (unsubscribe) unsubscribe();
     };
   }, [refreshLocalData]);

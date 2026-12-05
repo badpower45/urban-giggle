@@ -38,10 +38,10 @@ import {
 import { EgyptianCalculatorsPanel } from "../../components/common/EgyptianCalculatorsPanel";
 
 export const DeadlinesPage: React.FC = () => {
-  const [deadlines, setDeadlines] = useState<LegalDeadline[]>([]);
-  const [cases, setCases] = useState<Case[]>([]);
+  const [deadlines, setDeadlines] = useState<LegalDeadline[]>(() => appStore.getDeadlines());
+  const [cases, setCases] = useState<Case[]>(() => appStore.getCases());
   const [filter, setFilter] = useState<string>("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
 
   // Add Deadline Dialog State
@@ -60,10 +60,8 @@ export const DeadlinesPage: React.FC = () => {
 
   const loadData = async () => {
     try {
-      setLoading(true);
-      const d = await apiClient.getDeadlines();
+      const [d, c] = await Promise.all([apiClient.getDeadlines(), apiClient.getCases()]);
       setDeadlines(d);
-      const c = await apiClient.getCases();
       setCases(c);
       if (c.length > 0 && !selectedCaseId) {
         setSelectedCaseId(c[0].id);

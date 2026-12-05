@@ -80,7 +80,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
 
   return (
     <>
-      <header className="sticky top-0 z-40 flex h-16 w-full items-center justify-between border-b border-border bg-white/95 px-4 sm:px-6 backdrop-blur-md shadow-2xs">
+      <header className="sticky top-0 z-40 flex h-16 w-full items-center justify-between border-b border-border bg-white px-4 sm:px-6 shadow-2xs">
         {/* Right Side: Mobile Menu Toggle & Global Search Bar */}
         <div className="flex items-center gap-3 flex-1 max-w-xl">
           <button

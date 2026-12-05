@@ -6,6 +6,7 @@ const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 
 let cloudUnreachableUntil = 0;
+let cachedUserFirmId: string | null = null;
 const CLOUD_CIRCUIT_COOLDOWN_MS = 25000;
 const CLOUD_TIMEOUT_MS = 3500;
 
@@ -163,12 +164,16 @@ export const supabaseService = {
   },
 
   async getCurrentUserFirmId(): Promise<string | null> {
+    if (cachedUserFirmId) return cachedUserFirmId;
     const localFirm = appStore.getFirm();
     if (localFirm?.id && localFirm.id !== 'firm-default' && !localFirm.id.startsWith('firm-default')) {
+      cachedUserFirmId = localFirm.id;
       return localFirm.id;
     }
     const up = await this.getCurrentUserProfile();
-    return up?.firm?.id || up?.profile?.firm_id || null;
+    const resolved = up?.firm?.id || up?.profile?.firm_id || null;
+    if (resolved) cachedUserFirmId = resolved;
+    return resolved;
   },
 
   async syncSessionToStore(): Promise<boolean> {
@@ -243,6 +248,7 @@ export const supabaseService = {
   },
 
   async signOut() {
+    cachedUserFirmId = null;
     if (!supabase) return;
     return supabase.auth.signOut();
   },
@@ -824,35 +830,23 @@ export const supabaseService = {
       ]);
 
       let totalSynced = 0;
+      if (cases) totalSynced += cases.length;
+      if (clients) totalSynced += clients.length;
+      if (sessions) totalSynced += sessions.length;
+      if (deadlines) totalSynced += deadlines.length;
+      if (tasks) totalSynced += tasks.length;
+      if (reports) totalSynced += reports.length;
+      if (poas) totalSynced += poas.length;
 
-      if (cases !== null) {
-        appStore.setCases(cases);
-        totalSynced += cases.length;
-      }
-      if (clients !== null) {
-        appStore.setClients(clients);
-        totalSynced += clients.length;
-      }
-      if (sessions !== null) {
-        appStore.setSessions(sessions);
-        totalSynced += sessions.length;
-      }
-      if (deadlines !== null) {
-        appStore.setDeadlines(deadlines);
-        totalSynced += deadlines.length;
-      }
-      if (tasks !== null) {
-        appStore.setTasks(tasks);
-        totalSynced += tasks.length;
-      }
-      if (reports !== null) {
-        appStore.setPoliceReports(reports);
-        totalSynced += reports.length;
-      }
-      if (poas !== null) {
-        appStore.setPoas(poas);
-        totalSynced += poas.length;
-      }
+      appStore.batchSyncCloudData({
+        cases,
+        clients,
+        sessions,
+        deadlines,
+        tasks,
+        policeReports: reports,
+        poas,
+      });
 
       return { success: true, syncedCount: totalSynced };
     } catch (err: any) {

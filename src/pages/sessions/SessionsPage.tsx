@@ -32,10 +32,10 @@ import { PrintSessionsRollModal } from "../../components/common/PrintSessionsRol
 
 export const SessionsPage: React.FC = () => {
   const { showToast } = useToast();
-  const [sessions, setSessions] = useState<CourtSession[]>([]);
-  const [cases, setCases] = useState<Case[]>([]);
+  const [sessions, setSessions] = useState<CourtSession[]>(() => appStore.getSessions());
+  const [cases, setCases] = useState<Case[]>(() => appStore.getCases());
   const [filter, setFilter] = useState<"upcoming" | "past" | "all">("upcoming");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [isPrintOpen, setIsPrintOpen] = useState(false);
 
   // New Session Dialog
@@ -66,7 +66,6 @@ export const SessionsPage: React.FC = () => {
 
   const loadData = async () => {
     try {
-      setLoading(true);
       const data = await apiClient.getSessions(filter);
       setSessions(data);
 

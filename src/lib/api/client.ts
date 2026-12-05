@@ -18,8 +18,29 @@ import {
 } from '../../types';
 import { ContractInstance } from '../../types/contract';
 
-// Delay simulation for realistic UX loading states
-const delay = (ms: number = 80) => new Promise((res) => setTimeout(res, ms));
+// Zero artificial UI lag — local cache renders instantly while cloud syncs smoothly
+const delay = (_ms: number = 0) => Promise.resolve();
+
+const CLOUD_SYNC_TTL_MS = 20000;
+const lastSyncByResource: Record<string, number> = {};
+
+function shouldFetchCloud(resource: string): boolean {
+  if (!supabaseService.isConfigured() || !supabaseService.isCloudReachable()) return false;
+  const last = lastSyncByResource[resource] || 0;
+  return Date.now() - last > CLOUD_SYNC_TTL_MS;
+}
+
+function markSynced(resource: string) {
+  lastSyncByResource[resource] = Date.now();
+}
+
+export function invalidateCloudSyncCache(resource?: string) {
+  if (resource) {
+    delete lastSyncByResource[resource];
+  } else {
+    Object.keys(lastSyncByResource).forEach((k) => delete lastSyncByResource[k]);
+  }
+}
 
 export const apiClient = {
   // ============================================================================
@@ -51,8 +72,9 @@ export const apiClient = {
   async getDashboard(): Promise<DashboardData> {
     await delay();
 
-    // If cloud is configured and first load, attempt background sync
-    if (supabaseService.isConfigured()) {
+    // Single batched background cloud sync (cached for 20s to keep page navigation instantaneous)
+    if (shouldFetchCloud('dashboard')) {
+      markSynced('dashboard');
       try {
         const [cloudCases, cloudClients, cloudSessions, cloudDeadlines, cloudTasks] = await Promise.all([
           supabaseService.fetchCases(),
@@ -62,11 +84,18 @@ export const apiClient = {
           supabaseService.fetchTasks(),
         ]);
 
-        if (Array.isArray(cloudCases)) appStore.setCases(cloudCases);
-        if (Array.isArray(cloudClients)) appStore.setClients(cloudClients);
-        if (Array.isArray(cloudSessions)) appStore.setSessions(cloudSessions);
-        if (Array.isArray(cloudDeadlines)) appStore.setDeadlines(cloudDeadlines);
-        if (Array.isArray(cloudTasks)) appStore.setTasks(cloudTasks);
+        appStore.batchSyncCloudData({
+          cases: cloudCases,
+          clients: cloudClients,
+          sessions: cloudSessions,
+          deadlines: cloudDeadlines,
+          tasks: cloudTasks,
+        });
+        markSynced('cases');
+        markSynced('clients');
+        markSynced('sessions');
+        markSynced('deadlines');
+        markSynced('tasks');
       } catch (err) {
         console.warn('[Dashboard] Cloud sync notice:', err);
       }
@@ -109,7 +138,8 @@ export const apiClient = {
   async getCases(params?: { search?: string; status?: string; court?: string }): Promise<Case[]> {
     await delay();
 
-    if (supabaseService.isConfigured()) {
+    if (shouldFetchCloud('cases')) {
+      markSynced('cases');
       try {
         const cloudCases = await supabaseService.fetchCases();
         if (Array.isArray(cloudCases)) {
@@ -194,7 +224,8 @@ export const apiClient = {
   async getClients(params?: { search?: string; type?: string }): Promise<Client[]> {
     await delay();
 
-    if (supabaseService.isConfigured()) {
+    if (shouldFetchCloud('clients')) {
+      markSynced('clients');
       try {
         const cloudClients = await supabaseService.fetchClients();
         if (Array.isArray(cloudClients)) {
@@ -276,7 +307,8 @@ export const apiClient = {
   async getSessions(filter?: 'upcoming' | 'past' | 'all'): Promise<CourtSession[]> {
     await delay();
 
-    if (supabaseService.isConfigured()) {
+    if (shouldFetchCloud('sessions')) {
+      markSynced('sessions');
       try {
         const cloudSessions = await supabaseService.fetchSessions();
         if (Array.isArray(cloudSessions)) {
@@ -350,7 +382,8 @@ export const apiClient = {
   async getDeadlines(): Promise<LegalDeadline[]> {
     await delay();
 
-    if (supabaseService.isConfigured()) {
+    if (shouldFetchCloud('deadlines')) {
+      markSynced('deadlines');
       try {
         const cloudDeadlines = await supabaseService.fetchDeadlines();
         if (Array.isArray(cloudDeadlines)) {
@@ -411,7 +444,8 @@ export const apiClient = {
   async getTasks(): Promise<Task[]> {
     await delay();
 
-    if (supabaseService.isConfigured()) {
+    if (shouldFetchCloud('tasks')) {
+      markSynced('tasks');
       try {
         const cloudTasks = await supabaseService.fetchTasks();
         if (Array.isArray(cloudTasks)) {
@@ -472,7 +506,8 @@ export const apiClient = {
   async getPoliceReports(): Promise<PoliceReport[]> {
     await delay();
 
-    if (supabaseService.isConfigured()) {
+    if (shouldFetchCloud('police_reports')) {
+      markSynced('police_reports');
       try {
         const cloudReports = await supabaseService.fetchPoliceReports();
         if (Array.isArray(cloudReports)) {

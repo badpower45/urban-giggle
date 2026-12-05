@@ -31,11 +31,11 @@ import { formatDate } from "../../lib/utils";
 export const TasksPage: React.FC = () => {
   const { showToast } = useToast();
   const currentUser = appStore.getState().user;
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [cases, setCases] = useState<Case[]>([]);
-  const [members, setMembers] = useState<FirmMember[]>([]);
+  const [tasks, setTasks] = useState<Task[]>(() => appStore.getTasks());
+  const [cases, setCases] = useState<Case[]>(() => appStore.getCases());
+  const [members, setMembers] = useState<FirmMember[]>(() => appStore.getState().members);
   const [viewMode, setViewMode] = useState<"kanban" | "table">("kanban");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   // Filters
   const [statusFilter, setStatusFilter] = useState("all");
@@ -54,12 +54,13 @@ export const TasksPage: React.FC = () => {
 
   const loadData = async () => {
     try {
-      setLoading(true);
-      const t = await apiClient.getTasks();
+      const [t, c, m] = await Promise.all([
+        apiClient.getTasks(),
+        apiClient.getCases(),
+        apiClient.getFirmMembers(),
+      ]);
       setTasks(t);
-      const c = await apiClient.getCases();
       setCases(c);
-      const m = await apiClient.getFirmMembers();
       setMembers(m);
     } catch (err) {
       console.error(err);

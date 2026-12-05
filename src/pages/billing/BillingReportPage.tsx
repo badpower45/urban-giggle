@@ -17,14 +17,13 @@ import { CountBadge } from "../../components/common/CountBadge";
 import { formatCurrency } from "../../lib/utils";
 
 export const BillingReportPage: React.FC = () => {
-  const [report, setReport] = useState<BillingReport | null>(null);
+  const [report, setReport] = useState<BillingReport | null>(() => appStore.getBillingReport());
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   const loadReport = async () => {
     try {
-      setLoading(true);
       const data = await apiClient.getBillingReport(
         dateFrom || undefined,
         dateTo || undefined

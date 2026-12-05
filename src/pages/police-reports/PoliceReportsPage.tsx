@@ -23,15 +23,14 @@ import { formatDate } from "../../lib/utils";
 export const PoliceReportsPage: React.FC = () => {
   const navigate = useNavigate();
 
-  const [reports, setReports] = useState<PoliceReport[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [reports, setReports] = useState<PoliceReport[]>(() => appStore.getPoliceReports());
+  const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
 
   const loadReports = async () => {
     try {
-      setLoading(true);
       const data = await apiClient.getPoliceReports();
       setReports(data);
     } catch (err) {

@@ -248,7 +248,7 @@ export const OnboardingTour: React.FC = () => {
       className="fixed bottom-5 left-5 z-50 w-[360px] sm:w-[400px] max-w-[calc(100vw-2.5rem)] animate-in fade-in slide-in-from-bottom-4 duration-300 select-none"
       dir="rtl"
     >
-      <div className="bg-slate-900/95 backdrop-blur-xl border border-amber-500/40 text-white rounded-2xl shadow-2xl shadow-black/80 ring-1 ring-white/10 overflow-hidden flex flex-col">
+      <div className="bg-slate-900 border border-amber-500/40 text-white rounded-2xl shadow-2xl shadow-black/80 ring-1 ring-white/10 overflow-hidden flex flex-col">
         {/* Top Progress Line */}
         <div className="w-full bg-slate-800 h-1">
           <div

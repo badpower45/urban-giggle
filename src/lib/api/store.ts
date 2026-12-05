@@ -338,7 +338,10 @@ class Store {
   public setCases(cases: Case[]) {
     const incomingIds = new Set(cases.map((c) => c.id));
     const localOnly = this.data.cases.filter((c) => !incomingIds.has(c.id));
-    this.data.cases = [...cases, ...localOnly];
+    const merged = [...cases, ...localOnly];
+    if (merged.length === 0 && this.data.cases.length === 0) return;
+    if (merged.length === this.data.cases.length && JSON.stringify(merged) === JSON.stringify(this.data.cases)) return;
+    this.data.cases = merged;
     this.notify();
   }
 
@@ -399,6 +402,8 @@ class Store {
   }
 
   public setClients(clients: Client[]) {
+    if (clients.length === 0 && this.data.clients.length === 0) return;
+    if (clients.length === this.data.clients.length && JSON.stringify(clients) === JSON.stringify(this.data.clients)) return;
     this.data.clients = clients;
     this.notify();
   }
@@ -452,7 +457,10 @@ class Store {
   public setSessions(sessions: CourtSession[]) {
     const incomingIds = new Set(sessions.map((s) => s.id));
     const localOnly = this.data.sessions.filter((s) => !incomingIds.has(s.id));
-    this.data.sessions = [...sessions, ...localOnly];
+    const merged = [...sessions, ...localOnly];
+    if (merged.length === 0 && this.data.sessions.length === 0) return;
+    if (merged.length === this.data.sessions.length && JSON.stringify(merged) === JSON.stringify(this.data.sessions)) return;
+    this.data.sessions = merged;
     this.notify();
   }
 
@@ -509,7 +517,10 @@ class Store {
   public setDeadlines(deadlines: LegalDeadline[]) {
     const incomingIds = new Set(deadlines.map((d) => d.id));
     const localOnly = this.data.deadlines.filter((d) => !incomingIds.has(d.id));
-    this.data.deadlines = [...deadlines, ...localOnly];
+    const merged = [...deadlines, ...localOnly];
+    if (merged.length === 0 && this.data.deadlines.length === 0) return;
+    if (merged.length === this.data.deadlines.length && JSON.stringify(merged) === JSON.stringify(this.data.deadlines)) return;
+    this.data.deadlines = merged;
     this.notify();
   }
 
@@ -559,7 +570,10 @@ class Store {
   public setTasks(tasks: Task[]) {
     const incomingIds = new Set(tasks.map((t) => t.id));
     const localOnly = this.data.tasks.filter((t) => !incomingIds.has(t.id));
-    this.data.tasks = [...tasks, ...localOnly];
+    const merged = [...tasks, ...localOnly];
+    if (merged.length === 0 && this.data.tasks.length === 0) return;
+    if (merged.length === this.data.tasks.length && JSON.stringify(merged) === JSON.stringify(this.data.tasks)) return;
+    this.data.tasks = merged;
     this.notify();
   }
 
@@ -605,8 +619,82 @@ class Store {
   public setPoliceReports(reports: PoliceReport[]) {
     const incomingIds = new Set(reports.map((r) => r.id));
     const localOnly = this.data.policeReports.filter((r) => !incomingIds.has(r.id));
-    this.data.policeReports = [...reports, ...localOnly];
+    const merged = [...reports, ...localOnly];
+    if (merged.length === 0 && this.data.policeReports.length === 0) return;
+    if (merged.length === this.data.policeReports.length && JSON.stringify(merged) === JSON.stringify(this.data.policeReports)) return;
+    this.data.policeReports = merged;
     this.notify();
+  }
+
+  public batchSyncCloudData(payload: {
+    cases?: Case[] | null;
+    clients?: Client[] | null;
+    sessions?: CourtSession[] | null;
+    deadlines?: LegalDeadline[] | null;
+    tasks?: Task[] | null;
+    policeReports?: PoliceReport[] | null;
+    poas?: PowerOfAttorney[] | null;
+  }) {
+    let changed = false;
+
+    const mergeById = <T extends { id: string }>(current: T[], incoming: T[]) => {
+      const incomingIds = new Set(incoming.map((x) => x.id));
+      const localOnly = current.filter((x) => !incomingIds.has(x.id));
+      return [...incoming, ...localOnly];
+    };
+
+    if (Array.isArray(payload.cases)) {
+      const next = mergeById(this.data.cases, payload.cases);
+      if (next.length !== this.data.cases.length || JSON.stringify(next) !== JSON.stringify(this.data.cases)) {
+        this.data.cases = next;
+        changed = true;
+      }
+    }
+    if (Array.isArray(payload.clients)) {
+      const next = mergeById(this.data.clients, payload.clients);
+      if (next.length !== this.data.clients.length || JSON.stringify(next) !== JSON.stringify(this.data.clients)) {
+        this.data.clients = next;
+        changed = true;
+      }
+    }
+    if (Array.isArray(payload.sessions)) {
+      const next = mergeById(this.data.sessions, payload.sessions);
+      if (next.length !== this.data.sessions.length || JSON.stringify(next) !== JSON.stringify(this.data.sessions)) {
+        this.data.sessions = next;
+        changed = true;
+      }
+    }
+    if (Array.isArray(payload.deadlines)) {
+      const next = mergeById(this.data.deadlines, payload.deadlines);
+      if (next.length !== this.data.deadlines.length || JSON.stringify(next) !== JSON.stringify(this.data.deadlines)) {
+        this.data.deadlines = next;
+        changed = true;
+      }
+    }
+    if (Array.isArray(payload.tasks)) {
+      const next = mergeById(this.data.tasks, payload.tasks);
+      if (next.length !== this.data.tasks.length || JSON.stringify(next) !== JSON.stringify(this.data.tasks)) {
+        this.data.tasks = next;
+        changed = true;
+      }
+    }
+    if (Array.isArray(payload.policeReports)) {
+      const next = mergeById(this.data.policeReports, payload.policeReports);
+      if (next.length !== this.data.policeReports.length || JSON.stringify(next) !== JSON.stringify(this.data.policeReports)) {
+        this.data.policeReports = next;
+        changed = true;
+      }
+    }
+    if (Array.isArray(payload.poas)) {
+      if (payload.poas.length !== this.data.poas.length || JSON.stringify(payload.poas) !== JSON.stringify(this.data.poas)) {
+        this.data.poas = payload.poas;
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      this.notify();
+    }
   }
 
   public getPoliceReportsByCase(caseId: string): PoliceReport[] {

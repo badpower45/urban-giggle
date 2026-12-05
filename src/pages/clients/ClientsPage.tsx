@@ -35,8 +35,8 @@ import {
 export const ClientsPage: React.FC = () => {
   const navigate = useNavigate();
 
-  const [clients, setClients] = useState<Client[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [clients, setClients] = useState<Client[]>(() => appStore.getClients());
+  const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("newest");
   const [viewMode, setViewMode] = useState<"grid" | "table">("table");
@@ -55,7 +55,6 @@ export const ClientsPage: React.FC = () => {
 
   const loadClients = async () => {
     try {
-      setLoading(true);
       const data = await apiClient.getClients({
         search: search.trim() || undefined,
       });
